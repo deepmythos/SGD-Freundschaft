@@ -42,6 +42,7 @@
       tabProtocol: "Ergebnisse",
       printBtn: "Drucken",
       loginBtn: "Login",
+      logoutBtn: "Logout",
       logoutConfirm: "Abmelden ({role})?",
       roleScorer: "Ghi điểm",
       roleAdmin: "Admin",
@@ -188,6 +189,7 @@
       tabProtocol: "Kết quả",
       printBtn: "In A4",
       loginBtn: "Đăng nhập",
+      logoutBtn: "Logout",
       logoutConfirm: "Đăng xuất vai trò {role}?",
       roleScorer: "Ghi điểm",
       roleAdmin: "Admin",
@@ -735,12 +737,18 @@
     roleBtn.classList.remove("is-scorer", "is-admin");
     if (authRole === "scorer") {
       roleBtn.classList.add("is-scorer");
-      $("roleAuthLabel").textContent = t("roleScorer");
+      $("roleAuthLabel").textContent = t("logoutBtn");
+      roleBtn.title = t("roleScorer");
+      roleBtn.setAttribute("aria-label", `${t("logoutBtn")} (${t("roleScorer")})`);
     } else if (authRole === "admin") {
       roleBtn.classList.add("is-admin");
-      $("roleAuthLabel").textContent = t("roleAdmin");
+      $("roleAuthLabel").textContent = t("logoutBtn");
+      roleBtn.title = t("roleAdmin");
+      roleBtn.setAttribute("aria-label", `${t("logoutBtn")} (${t("roleAdmin")})`);
     } else {
       $("roleAuthLabel").textContent = t("loginBtn");
+      roleBtn.title = t("loginBtn");
+      roleBtn.setAttribute("aria-label", t("loginBtn"));
     }
 
     const scoreBtn = $("scoreActionBtn");
@@ -1185,8 +1193,8 @@
 
   function renderAll() {
     applyTheme();
-    applyRoleClass();
     applyI18nStatic();
+    applyRoleClass();
     renderHeaderMeta();
     renderScoreboard();
     renderMatchesList();

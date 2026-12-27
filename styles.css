@@ -2044,6 +2044,20 @@ textarea:focus {
   height: 15px;
 }
 
+.header-role-btn .icon-logout {
+  display: none;
+}
+
+.header-role-btn.is-scorer .icon-lock,
+.header-role-btn.is-admin .icon-lock {
+  display: none;
+}
+
+.header-role-btn.is-scorer .icon-logout,
+.header-role-btn.is-admin .icon-logout {
+  display: block;
+}
+
 /* Role visibility helpers */
 .role-viewer .admin-only,
 .role-scorer .admin-only,
