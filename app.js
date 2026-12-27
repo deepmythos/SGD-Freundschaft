@@ -1669,33 +1669,6 @@
     `;
   }
 
-  function buildSummaryText() {
-    const preset = getPreset();
-    const sum = computeTieSummary();
-    const lines = [
-      `SG Dietzenbach Pickleball: ${state.meta.teamA} vs ${state.meta.teamB}`,
-      `${state.meta.date ? state.meta.date.split("-").reverse().join(".") : ""} · ${state.meta.location || ""}`.trim(),
-      `${t("colGames")}: ${sum.matchesA}:${sum.matchesB} | ${t("colSets")}: ${sum.setsA}:${sum.setsB} | ${t("printBallsLabel")}: ${sum.ballsA}:${sum.ballsB}`,
-      ""
-    ];
-    preset.pairings.forEach((pair, idx) => {
-      const m = state.matches[idx];
-      const setsStr = m.sets.slice(0, getMaxSets()).filter((s) => s.a !== null && s.b !== null).map((s) => `${s.a}:${s.b}`).join(", ");
-      lines.push(`R${pair.round} C${pair.court}: ${getPairDisplay("a", pair.a)} vs ${getPairDisplay("b", pair.b)} -> ${setsStr || t("statusScheduled")}`);
-    });
-    if (sum.leader) lines.push("", `${t("winnerPrefix")}: ${sum.leader === "a" ? state.meta.teamA : state.meta.teamB}`);
-    return lines.join("\n");
-  }
-
-  async function copySummary() {
-    try {
-      await navigator.clipboard.writeText(buildSummaryText());
-      showToast(t("toastCopied"));
-    } catch {
-      showToast(t("toastCopyFail"));
-    }
-  }
-
   function bindEvents() {
     $("brandLink").addEventListener("click", (e) => { e.preventDefault(); setView("matches"); });
     document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.view)));
@@ -1862,8 +1835,6 @@
         persistProtocol({ signatures: { [key]: "" } });
       });
     });
-
-    $("copySummaryBtn").addEventListener("click", copySummary);
 
     $("exportJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
