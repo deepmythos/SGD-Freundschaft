@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#062147" />
+  <meta name="description" content="SG Dietzenbach Pickleball Freundschaftsspiel: Spielplan, Live-Ergebnisse, Aufstellung und A4-Protokoll." />
+  <title>SG Dietzenbach · Pickleball Freundschaft</title>
+  <link rel="icon" type="image/webp" href="assets/sgd-pickleball-logo.webp" />
+  <link rel="apple-touch-icon" href="assets/sgd-pickleball-logo.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="app-header">
+      <div class="header-inner">
+        <a href="#spiele" class="brand" id="brandLink" aria-label="SG Dietzenbach Pickleball">
+          <span class="brand-mark">
+            <img src="assets/sgd-pickleball-logo.webp" alt="SG Dietzenbach Pickleball Logo" class="brand-logo" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">SG Dietzenbach</span>
+            <span class="brand-sub" data-i18n="appSubtitle">Freundschaftsspiel</span>
+          </span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Hauptnavigation">
+          <div class="seg-track desktop-seg" data-seg="nav">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" class="seg-tab active" data-view="matches" aria-current="page">
+              <span data-i18n="tabMatches">Spiele</span>
+            </button>
+            <button type="button" class="seg-tab" data-view="lineup">
+              <span data-i18n="tabLineup">Aufstellung</span>
+            </button>
+            <button type="button" class="seg-tab" data-view="protocol">
+              <span data-i18n="tabProtocol">Protokoll</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Sprache">
+            <button type="button" class="lang-btn active" data-lang="de" aria-pressed="true">DE</button>
+            <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+          </div>
+          <button type="button" class="header-role-btn" id="roleAuthBtn">
+            <svg class="icon icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="roleAuthLabel" data-i18n="loginBtn">Login</span>
+          </button>
+          <button type="button" class="header-icon-btn" id="themeToggleBtn" aria-label="Darstellung wechseln" title="Hell / Dunkel">
+            <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" class="btn-header-print desktop-only" id="headerPrintBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-i18n="printBtn">Drucken</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="app-main">
+      <!-- VIEW 1: SPIELE -->
+      <section class="view active" id="view-matches" aria-labelledby="matchesHeading">
+        <div class="hero-split">
+          <div class="scoreboard-panel" id="scoreboardPanel">
+            <div class="scoreboard-top">
+              <span class="sb-state-tag" id="heroStateTag"></span>
+              <span class="sb-format-tag" id="heroFormatTag">6 Doppel</span>
+            </div>
+
+            <div class="sb-teams">
+              <div class="sb-team sb-team-a" id="heroTeamA">
+                <span class="sb-team-code">A</span>
+                <div class="sb-team-info">
+                  <span class="sb-team-name" id="heroNameA">SG Dietzenbach</span>
+                  <span class="sb-team-dupr tabular" id="heroDuprA"></span>
+                </div>
+              </div>
+              <div class="sb-score-center">
+                <span class="sb-big-num tabular" id="heroMatchesA">0</span>
+                <span class="sb-big-sep">:</span>
+                <span class="sb-big-num tabular" id="heroMatchesB">0</span>
+              </div>
+              <div class="sb-team sb-team-b" id="heroTeamB">
+                <div class="sb-team-info">
+                  <span class="sb-team-name" id="heroNameB">Gastteam</span>
+                  <span class="sb-team-dupr tabular" id="heroDuprB"></span>
+                </div>
+                <span class="sb-team-code">B</span>
+              </div>
+            </div>
+
+            <div class="sb-progress-wrap" aria-hidden="true">
+              <div class="sb-progress-track">
+                <div class="sb-progress-fill" id="heroProgressFill"></div>
+              </div>
+            </div>
+
+            <div class="sb-winner-bar">
+              <span class="sb-winner-label" data-i18n="statWinner">Stand</span>
+              <span class="sb-winner-val" id="statWinner">Offen</span>
+            </div>
+          </div>
+
+          <aside class="venue-slab" aria-label="Turnierinfo">
+            <div class="venue-top">
+              <div class="venue-kicker" data-i18n="venueLabel">Austragungsort</div>
+              <div class="venue-name" id="heroLocationName">Dietzenbach</div>
+              <div class="venue-meta" id="heroMetaRow"></div>
+            </div>
+            <div class="venue-stats tabular">
+              <div class="venue-stat">
+                <span class="venue-stat-val is-volt" id="statMatchesDone">0 / 6</span>
+                <span class="venue-stat-label" data-i18n="statMatches">Spiele</span>
+              </div>
+              <div class="venue-stat">
+                <span class="venue-stat-val" id="statSets">0 : 0</span>
+                <span class="venue-stat-label" data-i18n="statSets">Sätze</span>
+              </div>
+              <div class="venue-stat">
+                <span class="venue-stat-val" id="statBalls">0 : 0</span>
+                <span class="venue-stat-label" data-i18n="statPoints">Bälle</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="matchesHeading" data-i18n="matchesHeading">Spielpaarungen</h1>
+            <p class="section-hint" id="matchesRuleSummary"></p>
+          </div>
+          <div class="section-actions">
+            <div class="seg-track court-filter-seg" data-seg="court">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" class="seg-tab active" data-court-filter="all">
+                <span data-i18n="filterAll">Alle</span>
+              </button>
+              <button type="button" class="seg-tab" data-court-filter="1">
+                <span>Court 1</span>
+              </button>
+              <button type="button" class="seg-tab" data-court-filter="2">
+                <span>Court 2</span>
+              </button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="scoreActionBtn">
+              <span id="scoreActionLabel" data-i18n="scorerLoginBtn">Ghi điểm</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rounds-container" id="matchesList"></div>
+      </section>
+
+      <!-- VIEW 2: AUFSTELLUNG / ADMIN -->
+      <section class="view" id="view-lineup" aria-labelledby="lineupHeading">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="lineupHeading" data-i18n="lineupHeading">Aufstellung & DUPR</h1>
+            <p class="section-hint" id="lineupSubHint" data-i18n="lineupHint">Namen, Position und DUPR werden vom Admin gepflegt.</p>
+          </div>
+          <div class="section-actions">
+            <button type="button" class="btn btn-secondary btn-sm admin-only" id="swapTeamsBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+              <span data-i18n="swapTeams">A/B tauschen</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm admin-only" id="saveAdminBtn">
+              <span data-i18n="saveAdminBtn">Speichern</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm non-admin-only" id="openAdminLoginBtn">
+              <span data-i18n="adminLoginBtn">Admin Login</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="role-banner non-admin-only" id="lineupReadonlyBanner">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span data-i18n="adminOnlyNotice">Nur Admin kann Spielernamen, DUPR, Format und Regeln bearbeiten.</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="presetTitle">Spielformat</h2>
+          </div>
+          <div class="seg-track seg-full" data-seg="preset">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" class="seg-tab active" data-preset="liga4">
+              <span data-i18n="presetLiga">4 Spieler (2 Courts)</span>
+            </button>
+            <button type="button" class="seg-tab" data-preset="freundschaft6">
+              <span data-i18n="presetFriendly">6 Spieler (2 Courts)</span>
+            </button>
+          </div>
+          <div class="form-grid form-grid-meta" id="metaFieldsGrid">
+            <label class="field">
+              <span class="field-label" data-i18n="teamALabel">Mannschaft A</span>
+              <input type="text" id="inputTeamA" maxlength="40" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="teamBLabel">Mannschaft B</span>
+              <input type="text" id="inputTeamB" maxlength="40" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="dateLabel">Datum</span>
+              <input type="date" id="inputDate" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="timeLabel">Uhrzeit</span>
+              <input type="text" id="inputTime" maxlength="40" placeholder="13:00 / 14:00" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="locationLabel">Ort</span>
+              <input type="text" id="inputLocation" maxlength="60" />
+            </label>
+            <label class="field" id="fieldKlasse">
+              <span class="field-label" data-i18n="klasseLabel">Klasse</span>
+              <select id="inputKlasse">
+                <option value="">Freundschaft</option>
+                <option value="Regionalliga">Regionalliga</option>
+                <option value="Oberliga">Oberliga</option>
+                <option value="Bezirksliga">Bezirksliga</option>
+              </select>
+            </label>
+            <label class="field" id="fieldStaffel">
+              <span class="field-label" data-i18n="staffelLabel">Staffel</span>
+              <select id="inputStaffel">
+                <option value="">Keine</option>
+                <option value="Nord">Nord</option>
+                <option value="Mitte">Mitte</option>
+                <option value="Süd">Süd</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="roster-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="rosterTitleA">Mannschaft A</h2>
+                <span class="panel-sub tabular" id="rosterDuprA"></span>
+              </div>
+              <button type="button" class="text-btn admin-only" id="clearRosterABtn" data-i18n="clearNames">Leeren</button>
+            </div>
+            <div class="roster-col-head">
+              <span>#</span>
+              <span>Pos.</span>
+              <span data-i18n="colPlayer">Spieler</span>
+              <span>DUPR</span>
+            </div>
+            <div class="roster-list" id="rosterListA"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="rosterTitleB">Mannschaft B</h2>
+                <span class="panel-sub tabular" id="rosterDuprB"></span>
+              </div>
+              <button type="button" class="text-btn admin-only" id="clearRosterBBtn" data-i18n="clearNames">Leeren</button>
+            </div>
+            <div class="roster-col-head">
+              <span>#</span>
+              <span>Pos.</span>
+              <span data-i18n="colPlayer">Spieler</span>
+              <span>DUPR</span>
+            </div>
+            <div class="roster-list" id="rosterListB"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="rulesTitle">Spielmodus</h2>
+          </div>
+          <div class="form-grid form-grid-rules">
+            <label class="field">
+              <span class="field-label" data-i18n="ruleSetsLabel">Gewinnsätze</span>
+              <select id="inputSetsToWin">
+                <option value="2">Best of 3 (2 Gewinnsätze)</option>
+                <option value="1">1 Satz</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="ruleTargetLabel">Zielpunkte</span>
+              <input type="number" id="inputTarget" min="5" max="21" step="1" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="ruleWinByLabel">Vorsprung</span>
+              <input type="number" id="inputWinBy" min="1" max="5" step="1" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="ruleMaxLabel">Maximal</span>
+              <input type="number" id="inputMax" min="5" max="30" step="1" inputmode="numeric" />
+            </label>
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="inputStrict" />
+            <span class="toggle-label" data-i18n="ruleStrictLabel">Punktregel streng prüfen (bei Cap reicht 1 Punkt Vorsprung)</span>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="pairingPreviewTitle">Paarungsübersicht</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="pairingPreviewTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PROTOKOLL -->
+      <section class="view" id="view-protocol" aria-labelledby="protocolHeading">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="protocolHeading" data-i18n="protocolHeading">Spielprotokoll</h1>
+            <p class="section-hint" data-i18n="protocolHint">Gesamtwertung, Spielerbilanz, Unterschriften und A4-Druckbogen.</p>
+          </div>
+          <div class="section-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="copySummaryBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-i18n="copySummary">Text kopieren</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="printProtocolBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-i18n="printBtn">Drucken</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="summaryTableTitle">Ergebnisse</h2>
+            <span class="winner-badge" id="protocolWinnerBadge"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table tabular" id="protocolTable"></table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="playerStatsTitle">Spielerbilanz</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table tabular" id="playerStatsTable"></table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="noteTitle">Bemerkung</h2>
+          </div>
+          <label class="field">
+            <span class="sr-only" data-i18n="noteTitle">Bemerkung</span>
+            <textarea id="inputNotes" rows="3" maxlength="500" placeholder="Besondere Vorkommnisse, Dank, Platzhinweise"></textarea>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="signaturesTitle">Unterschriften</h2>
+            <span class="panel-sub" data-i18n="signaturesHint">Optional für das A4-Protokoll</span>
+          </div>
+          <div class="sig-grid">
+            <div class="sig-box">
+              <div class="sig-head">
+                <span class="sig-label" data-i18n="sigRef">Schiedsrichter</span>
+                <button type="button" class="text-btn" data-clear-sig="ref" data-i18n="clearSig">Leeren</button>
+              </div>
+              <canvas class="sig-canvas" id="sigRef" data-sig="ref" width="320" height="110" aria-label="Unterschrift Schiedsrichter"></canvas>
+            </div>
+            <div class="sig-box">
+              <div class="sig-head">
+                <span class="sig-label" id="sigLabelA">Mannschaft A</span>
+                <button type="button" class="text-btn" data-clear-sig="teamA" data-i18n="clearSig">Leeren</button>
+              </div>
+              <canvas class="sig-canvas" id="sigTeamA" data-sig="teamA" width="320" height="110" aria-label="Unterschrift Mannschaft A"></canvas>
+            </div>
+            <div class="sig-box">
+              <div class="sig-head">
+                <span class="sig-label" id="sigLabelB">Mannschaft B</span>
+                <button type="button" class="text-btn" data-clear-sig="teamB" data-i18n="clearSig">Leeren</button>
+              </div>
+              <canvas class="sig-canvas" id="sigTeamB" data-sig="teamB" width="320" height="110" aria-label="Unterschrift Mannschaft B"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="dataTitle">Druck & Daten</h2>
+          </div>
+          <label class="toggle-row print-opt-row">
+            <input type="checkbox" id="inputPrintBlank" />
+            <span class="toggle-label" data-i18n="printBlankLabel">Leeres Handschrift-Formular drucken (ohne eingetragene Ergebnisse)</span>
+          </label>
+          <div class="data-actions">
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="exportJson">JSON exportieren</span>
+            </button>
+            <label class="btn btn-secondary file-btn admin-only">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span data-i18n="importJson">JSON importieren</span>
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger-ghost admin-only" id="resetScoresBtn">
+              <span data-i18n="resetScores">Ergebnisse löschen</span>
+            </button>
+            <button type="button" class="btn btn-danger-ghost admin-only" id="resetAllBtn">
+              <span data-i18n="resetAll">Alles zurücksetzen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+      <div class="seg-track mobile-seg" data-seg="mnav">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-tab mobile-tab active" data-view="matches" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+          <span data-i18n="tabMatches">Spiele</span>
+        </button>
+        <button type="button" class="seg-tab mobile-tab" data-view="lineup">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span data-i18n="tabLineup">Aufstellung</span>
+        </button>
+        <button type="button" class="seg-tab mobile-tab" data-view="protocol">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+          <span data-i18n="tabProtocol">Protokoll</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- SCORE ENTRY MODAL / BOTTOM SHEET -->
+  <div class="sheet-backdrop" id="scoreModal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <div class="sheet-meta tabular" id="scoreModalMeta"></div>
+          <h2 class="sheet-title" id="scoreModalTitle">Spiel 1</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeScoreModalBtn" aria-label="Schließen">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="scoreForm" class="sheet-body" novalidate>
+        <div class="sheet-match-tally tabular" id="sheetMatchTally">
+          <div class="tally-side tally-a">
+            <span class="tally-code">A</span>
+            <span class="tally-players" id="sheetPlayersA"></span>
+          </div>
+          <div class="tally-score">
+            <span class="tally-num" id="sheetSetsA">0</span>
+            <span class="tally-sep">:</span>
+            <span class="tally-num" id="sheetSetsB">0</span>
+          </div>
+          <div class="tally-side tally-b">
+            <span class="tally-players" id="sheetPlayersB"></span>
+            <span class="tally-code">B</span>
+          </div>
+        </div>
+
+        <div class="seg-track seg-full status-seg" data-seg="status" role="radiogroup" aria-label="Spielstatus">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-tab" data-status="scheduled" role="radio" aria-checked="false">
+            <span data-i18n="statusScheduled">Offen</span>
+          </button>
+          <button type="button" class="seg-tab" data-status="live" role="radio" aria-checked="false">
+            <span data-i18n="statusLive">Läuft</span>
+          </button>
+          <button type="button" class="seg-tab active" data-status="final" role="radio" aria-checked="true">
+            <span data-i18n="statusFinal">Beendet</span>
+          </button>
+        </div>
+
+        <div class="set-tabs" id="setTabs" role="tablist" aria-label="Sätze"></div>
+
+        <div class="scoreboard-editor">
+          <div class="editor-side" id="editorSideA">
+            <div class="editor-label" id="editorTeamALabel">Team A</div>
+            <div class="stepper-row">
+              <button type="button" class="stepper-btn" data-step="-1" data-side="a" aria-label="Team A minus 1">−</button>
+              <input type="number" id="scoreInputA" class="score-num tabular" min="0" max="15" step="1" inputmode="numeric" placeholder="0" aria-label="Punkte Mannschaft A" />
+              <button type="button" class="stepper-btn" data-step="1" data-side="a" aria-label="Team A plus 1">+</button>
+            </div>
+            <div class="quick-chips" id="quickChipsA"></div>
+          </div>
+
+          <div class="editor-middle">
+            <button type="button" class="swap-btn" id="swapSetScoreBtn" title="Seiten tauschen" aria-label="Punkte A und B tauschen">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+            </button>
+          </div>
+
+          <div class="editor-side" id="editorSideB">
+            <div class="editor-label" id="editorTeamBLabel">Team B</div>
+            <div class="stepper-row">
+              <button type="button" class="stepper-btn" data-step="-1" data-side="b" aria-label="Team B minus 1">−</button>
+              <input type="number" id="scoreInputB" class="score-num tabular" min="0" max="15" step="1" inputmode="numeric" placeholder="0" aria-label="Punkte Mannschaft B" />
+              <button type="button" class="stepper-btn" data-step="1" data-side="b" aria-label="Team B plus 1">+</button>
+            </div>
+            <div class="quick-chips" id="quickChipsB"></div>
+          </div>
+        </div>
+
+        <div class="validation-line" id="scoreValidation" role="status" aria-live="polite"></div>
+
+        <div class="quick-actions-row">
+          <button type="button" class="btn-chip" id="forfeitWinABtn" data-i18n="winForfeitA">A gewinnt 11:0</button>
+          <button type="button" class="btn-chip" id="forfeitWinBBtn" data-i18n="winForfeitB">B gewinnt 11:0</button>
+          <button type="button" class="btn-chip" id="clearCurrentSetBtn" data-i18n="clearSet">Satz leeren</button>
+        </div>
+
+        <label class="field">
+          <span class="field-label" data-i18n="matchNoteLabel">Notiz</span>
+          <input type="text" id="scoreNoteInput" maxlength="120" placeholder="Optional" />
+        </label>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-danger-ghost" id="clearMatchBtn" data-i18n="clearMatch">Löschen</button>
+          <div class="sheet-footer-right">
+            <button type="button" class="btn btn-secondary" id="cancelScoreBtn" data-i18n="cancel">Abbrechen</button>
+            <button type="submit" class="btn btn-primary" id="saveScoreBtn" data-i18n="save">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ROLE LOGIN MODAL -->
+  <div class="sheet-backdrop" id="authModal" aria-hidden="true">
+    <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 class="sheet-title" id="authModalTitle" data-i18n="authTitle">Anmelden</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeAuthModalBtn" aria-label="Schließen">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="authForm" class="sheet-body" novalidate>
+        <label class="field">
+          <span class="field-label" data-i18n="passwordLabel">Passwort</span>
+          <input type="password" id="authPasswordInput" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+
+        <div class="validation-line is-error" id="authError" role="alert"></div>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-secondary" id="cancelAuthBtn" data-i18n="cancel">Abbrechen</button>
+          <button type="submit" class="btn btn-primary" id="submitAuthBtn" data-i18n="authSubmit">Anmelden</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <span class="toast-msg" id="toastMsg"></span>
+    <button type="button" class="toast-undo" id="toastUndoBtn" hidden data-i18n="undo">Rückgängig</button>
+  </div>
+
+  <!-- DEDICATED A4 PRINT SHEET -->
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
