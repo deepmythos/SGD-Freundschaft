@@ -408,6 +408,7 @@
   let modalMatchId = null;
   let modalActiveSet = 0;
   let modalDraft = null;
+  let modalStatusManual = false;
   let lastTriggerEl = null;
 
   const $ = (id) => document.getElementById(id);
@@ -1226,6 +1227,32 @@
     showToast(t("adminSavedToast"));
   }
 
+  function deriveStatusFromDraft() {
+    if (!modalDraft) return "scheduled";
+    const maxSets = getMaxSets();
+    const setsToWin = Number(state.rules.setsToWin) === 1 ? 1 : 2;
+    let hasAnyValue = false;
+    let setsA = 0;
+    let setsB = 0;
+    for (let i = 0; i < maxSets; i++) {
+      const s = modalDraft.sets[i] || { a: null, b: null };
+      if (s.a !== null || s.b !== null) hasAnyValue = true;
+      const check = validateSetScore(s.a, s.b);
+      if (check.valid && !check.empty) {
+        if (check.winner === "a") setsA++;
+        else if (check.winner === "b") setsB++;
+      }
+    }
+    if (!hasAnyValue) return "scheduled";
+    if (setsA >= setsToWin || setsB >= setsToWin) return "final";
+    return "live";
+  }
+
+  function applyAutoStatus() {
+    if (!modalDraft || modalStatusManual) return;
+    modalDraft.status = deriveStatusFromDraft();
+  }
+
   /* Score Modal (Scorer Role Only) */
   function openScoreModal(matchId, triggerEl = null) {
     if (authRole !== "scorer") {
@@ -1237,8 +1264,9 @@
     if (!match) return;
     lastTriggerEl = triggerEl || document.activeElement;
     modalMatchId = match.id;
+    modalStatusManual = false;
     modalDraft = {
-      status: match.status === "scheduled" ? "final" : match.status,
+      status: match.status || "scheduled",
       sets: match.sets.map((s) => ({ a: s.a, b: s.b })),
       note: match.note || ""
     };
@@ -1362,7 +1390,7 @@
     valEl.classList.remove("is-error", "is-ok");
 
     if (modalDraft.status === "scheduled") {
-      valEl.textContent = t("valEmpty");
+      valEl.textContent = "";
       return;
     }
 
@@ -1372,7 +1400,7 @@
         valEl.textContent = t("valMatchDecided", { sa, sb });
         valEl.classList.add("is-ok");
       } else {
-        valEl.textContent = t("valEmpty");
+        valEl.textContent = "";
       }
       return;
     }
@@ -1404,6 +1432,7 @@
       const n = Number(trimmed);
       if (Number.isFinite(n)) modalDraft.sets[modalActiveSet][side] = Math.max(0, Math.min(99, Math.round(n)));
     }
+    applyAutoStatus();
     syncModalUI(false);
   }
 
@@ -1898,7 +1927,12 @@
     $("cancelScoreBtn").addEventListener("click", closeScoreModal);
     $("scoreModal").addEventListener("click", (e) => { if (e.target === $("scoreModal")) closeScoreModal(); });
     document.querySelectorAll('[data-seg="status"] .seg-tab').forEach((btn) => {
-      btn.addEventListener("click", () => { if (modalDraft) { modalDraft.status = btn.dataset.status; syncModalUI(false); } });
+      btn.addEventListener("click", () => {
+        if (!modalDraft) return;
+        modalStatusManual = true;
+        modalDraft.status = btn.dataset.status;
+        syncModalUI(false);
+      });
     });
     $("setTabs").addEventListener("click", (e) => {
       const tab = e.target.closest("[data-select-set]");
@@ -1914,6 +1948,7 @@
         const cur = modalDraft.sets[modalActiveSet][side];
         modalDraft.sets[modalActiveSet][side] = Math.max(0, Math.min(Number(state.rules.maxPoints) + 5, (cur === null ? 0 : cur) + step));
         if (modalDraft.sets[modalActiveSet][side === "a" ? "b" : "a"] === null) modalDraft.sets[modalActiveSet][side === "a" ? "b" : "a"] = 0;
+        applyAutoStatus();
         syncModalUI(false);
       });
     });
@@ -1922,6 +1957,7 @@
       if (!c || !modalDraft) return;
       modalDraft.sets[modalActiveSet].a = Number(c.dataset.quickVal);
       if (modalDraft.sets[modalActiveSet].b === null) modalDraft.sets[modalActiveSet].b = 0;
+      applyAutoStatus();
       syncModalUI(false);
     });
     $("quickChipsB").addEventListener("click", (e) => {
@@ -1929,17 +1965,16 @@
       if (!c || !modalDraft) return;
       modalDraft.sets[modalActiveSet].b = Number(c.dataset.quickVal);
       if (modalDraft.sets[modalActiveSet].a === null) modalDraft.sets[modalActiveSet].a = 0;
+      applyAutoStatus();
       syncModalUI(false);
     });
     $("swapSetScoreBtn").addEventListener("click", () => {
       if (!modalDraft) return;
       const s = modalDraft.sets[modalActiveSet];
       const tmp = s.a; s.a = s.b; s.b = tmp;
+      applyAutoStatus();
       syncModalUI(false);
     });
-    $("forfeitWinABtn").addEventListener("click", () => { if (modalDraft) { modalDraft.status = "final"; modalDraft.sets[modalActiveSet] = { a: Number(state.rules.target), b: 0 }; syncModalUI(false); } });
-    $("forfeitWinBBtn").addEventListener("click", () => { if (modalDraft) { modalDraft.status = "final"; modalDraft.sets[modalActiveSet] = { a: 0, b: Number(state.rules.target) }; syncModalUI(false); } });
-    $("clearCurrentSetBtn").addEventListener("click", () => { if (modalDraft) { modalDraft.sets[modalActiveSet] = { a: null, b: null }; syncModalUI(false); } });
     $("clearMatchBtn").addEventListener("click", async () => {
       if (modalMatchId === null || authRole !== "scorer") return;
       const prevMatch = JSON.parse(JSON.stringify(state.matches[modalMatchId - 1]));

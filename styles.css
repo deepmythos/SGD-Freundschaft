@@ -1920,12 +1920,15 @@ textarea:focus {
 }
 
 .validation-line {
-  min-height: 20px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-muted);
   display: flex;
   align-items: center;
+}
+
+.validation-line:empty {
+  display: none;
 }
 
 .validation-line.is-error {
@@ -1934,12 +1937,6 @@ textarea:focus {
 
 .validation-line.is-ok {
   color: var(--positive);
-}
-
-.quick-actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .sheet-footer {
