@@ -532,26 +532,6 @@ textarea:disabled {
   display: none;
 }
 
-.btn-header-print {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--volt);
-  background: transparent;
-  color: var(--volt);
-  font-size: 13px;
-  font-weight: 700;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: var(--r-pill);
-  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-
-.btn-header-print:hover {
-  background: var(--volt);
-  color: var(--on-volt);
-}
-
 /* SLIDING SEGMENTED CONTROL (GPU transform only) */
 .seg-track {
   position: relative;

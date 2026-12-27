@@ -1705,7 +1705,6 @@
     });
 
     const doPrint = () => { renderPrintSheet(); window.print(); };
-    $("headerPrintBtn").addEventListener("click", doPrint);
     $("printProtocolBtn").addEventListener("click", doPrint);
 
     // Court filter
