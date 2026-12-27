@@ -137,8 +137,8 @@
                 <span>Court 2</span>
               </button>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="scoreActionBtn">
-              <span id="scoreActionLabel" data-i18n="scorerLoginBtn">Ghi điểm</span>
+            <button type="button" class="btn btn-primary btn-sm scorer-only" id="scoreActionBtn">
+              <span id="scoreActionLabel" data-i18n="nextOpenBtn">Nächstes Spiel</span>
             </button>
           </div>
         </div>
@@ -151,27 +151,24 @@
         <div class="section-head">
           <div>
             <h1 class="section-title" id="lineupHeading" data-i18n="lineupHeading">Aufstellung & DUPR</h1>
-            <p class="section-hint" id="lineupSubHint" data-i18n="lineupHint">Namen, Position und DUPR werden vom Admin gepflegt.</p>
+            <p class="section-hint admin-only" id="lineupSubHint" data-i18n="lineupHint">Namen, Position und DUPR werden vom Admin gepflegt.</p>
           </div>
-          <div class="section-actions">
-            <button type="button" class="btn btn-secondary btn-sm admin-only" id="swapTeamsBtn">
+          <div class="section-actions admin-only">
+            <button type="button" class="btn btn-secondary btn-sm" id="swapTeamsBtn">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
               <span data-i18n="swapTeams">A/B tauschen</span>
             </button>
-            <button type="button" class="btn btn-primary btn-sm admin-only" id="saveAdminBtn">
+            <button type="button" class="btn btn-primary btn-sm" id="saveAdminBtn">
               <span data-i18n="saveAdminBtn">Speichern</span>
-            </button>
-            <button type="button" class="btn btn-primary btn-sm non-admin-only" id="openAdminLoginBtn">
-              <span data-i18n="adminLoginBtn">Admin Login</span>
             </button>
           </div>
         </div>
 
-        <div class="role-banner non-admin-only" id="lineupReadonlyBanner">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span data-i18n="adminOnlyNotice">Nur Admin kann Spielernamen, DUPR, Format und Regeln bearbeiten.</span>
-        </div>
+        <!-- READ-ONLY ROSTER (Viewer & Scorer) -->
+        <div class="non-admin-only" id="lineupReadonlyView"></div>
 
+        <!-- ADMIN EDITOR (Admin only) -->
+        <div class="admin-only">
         <div class="panel">
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="presetTitle">Spielformat</h2>
@@ -297,6 +294,7 @@
             <span class="toggle-label" data-i18n="ruleStrictLabel">Punktregel streng prüfen (bei Cap reicht 1 Punkt Vorsprung)</span>
           </label>
         </div>
+        </div>
 
         <div class="panel">
           <div class="panel-head">
@@ -342,20 +340,20 @@
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="notesPanel">
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="noteTitle">Bemerkung</h2>
           </div>
-          <label class="field">
+          <p class="readonly-note viewer-only" id="readonlyNotesText"></p>
+          <label class="field auth-only">
             <span class="sr-only" data-i18n="noteTitle">Bemerkung</span>
             <textarea id="inputNotes" rows="3" maxlength="500" placeholder="Besondere Vorkommnisse, Dank, Platzhinweise"></textarea>
           </label>
         </div>
 
-        <div class="panel">
+        <div class="panel auth-only" id="signaturesPanel">
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="signaturesTitle">Unterschriften</h2>
-            <span class="panel-sub" data-i18n="signaturesHint">Optional für das A4-Protokoll</span>
           </div>
           <div class="sig-grid">
             <div class="sig-box">
@@ -382,7 +380,7 @@
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel auth-only">
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="dataTitle">Druck & Daten</h2>
           </div>

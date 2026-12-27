@@ -744,15 +744,8 @@
     }
 
     const scoreBtn = $("scoreActionBtn");
-    const scoreLbl = $("scoreActionLabel");
-    if (authRole === "scorer") {
-      scoreBtn.style.display = "";
-      scoreLbl.textContent = t("nextOpenBtn");
-    } else if (authRole === "admin") {
-      scoreBtn.style.display = "none";
-    } else {
-      scoreBtn.style.display = "";
-      scoreLbl.textContent = t("scorerLoginBtn");
+    if (scoreBtn) {
+      scoreBtn.style.display = authRole === "scorer" ? "" : "none";
     }
   }
 
@@ -968,6 +961,61 @@
     $("rosterDuprA").textContent = da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
     $("rosterDuprB").textContent = db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
 
+    const buildReadonlyRosterCard = (side) => {
+      const teamName = side === "a" ? state.meta.teamA : state.meta.teamB;
+      const avg = getTeamAvgDupr(side);
+      const prefix = side === "a" ? "A" : "B";
+      const rows = Array.from({ length: preset.playerCount }, (_, i) => {
+        const p = getPlayer(side, i + 1);
+        return `
+          <tr>
+            <td><span class="${side === "a" ? "cell-team-a" : "cell-team-b"}">${prefix}${i + 1}</span></td>
+            <td class="num">${escapeHtml(p.pos || "–")}</td>
+            <td><strong>${escapeHtml(p.name || `${t("playerFallback")} ${i + 1}`)}</strong></td>
+            <td class="num">${p.dupr ? escapeHtml(p.dupr) : "–"}</td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">${escapeHtml(teamName)}</h2>
+            ${avg !== null ? `<span class="panel-sub tabular">Ø DUPR ${avg.toFixed(2)}</span>` : ""}
+          </div>
+          <div class="table-wrap">
+            <table class="data-table tabular" style="min-width:0">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th class="num">Pos.</th>
+                  <th>${t("colPlayer")}</th>
+                  <th class="num">DUPR</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    };
+
+    const roMetaItems = [
+      state.meta.date ? `<span><strong>${t("dateLabel")}:</strong> ${escapeHtml(state.meta.date.split("-").reverse().join("."))}</span>` : "",
+      state.meta.location ? `<span><strong>${t("locationLabel")}:</strong> ${escapeHtml(state.meta.location)}</span>` : "",
+      state.meta.klasse ? `<span><strong>${t("klasseLabel")}:</strong> ${escapeHtml(state.meta.klasse)}${state.meta.staffel ? ` ${escapeHtml(state.meta.staffel)}` : ""}</span>` : ""
+    ].filter(Boolean);
+
+    const roContainer = $("lineupReadonlyView");
+    if (roContainer) {
+      roContainer.innerHTML = `
+        ${roMetaItems.length ? `<div class="panel"><div class="readonly-meta-strip">${roMetaItems.join("")}</div></div>` : ""}
+        <div class="roster-grid">
+          ${buildReadonlyRosterCard("a")}
+          ${buildReadonlyRosterCard("b")}
+        </div>
+      `;
+    }
+
     const buildRoster = (side, container) => {
       const list = side === "a" ? state.playersA : state.playersB;
       const prefix = side === "a" ? "A" : "B";
@@ -1119,8 +1167,13 @@
       </tbody>
     `;
 
+    const noteText = (state.notes || "").trim();
     $("inputNotes").value = state.notes || "";
     $("inputNotes").disabled = !canEditProtocol;
+    const roNotes = $("readonlyNotesText");
+    if (roNotes) roNotes.textContent = noteText;
+    const notesPanel = $("notesPanel");
+    if (notesPanel) notesPanel.style.display = (canEditProtocol || noteText) ? "" : "none";
     $("inputPrintBlank").checked = Boolean(prefs.printBlank);
     $("sigLabelA").textContent = state.meta.teamA || t("teamALabel");
     $("sigLabelB").textContent = state.meta.teamB || t("teamBLabel");
@@ -1267,11 +1320,7 @@
 
   /* Score Modal (Scorer Role Only) */
   function openScoreModal(matchId, triggerEl = null) {
-    if (authRole !== "scorer") {
-      showToast(t("scorerOnlyToast"));
-      openAuthModal("scorer");
-      return;
-    }
+    if (authRole !== "scorer") return;
     const match = state.matches.find((m) => m.id === Number(matchId));
     if (!match) return;
     lastTriggerEl = triggerEl || document.activeElement;
@@ -1704,14 +1753,10 @@
       else handleLogout();
     });
 
-    $("openAdminLoginBtn").addEventListener("click", () => openAuthModal("admin"));
     $("saveAdminBtn").addEventListener("click", saveAdminState);
 
     $("scoreActionBtn").addEventListener("click", (e) => {
-      if (authRole !== "scorer") {
-        openAuthModal("scorer");
-        return;
-      }
+      if (authRole !== "scorer") return;
       const next = state.matches.find((m) => m.status !== "final");
       if (next) openScoreModal(next.id, e.currentTarget);
     });
