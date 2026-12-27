@@ -63,7 +63,9 @@ export default async function handler(req, res) {
       };
     }
 
-    const nextPreset = body.preset === "freundschaft6" ? "freundschaft6" : body.preset === "liga4" ? "liga4" : current.preset;
+    const nextAllowSix = body.allowSixPlayers !== undefined ? Boolean(body.allowSixPlayers) : Boolean(current.allowSixPlayers);
+    const rawPreset = body.preset === "freundschaft6" ? "freundschaft6" : body.preset === "liga4" ? "liga4" : current.preset;
+    const nextPreset = nextAllowSix ? rawPreset : "liga4";
     const nextMeta = body.meta && typeof body.meta === "object"
       ? {
           teamA: String(body.meta.teamA ?? current.meta.teamA).trim().slice(0, 40) || "Mannschaft A",
@@ -90,6 +92,7 @@ export default async function handler(req, res) {
     return {
       ...current,
       preset: nextPreset,
+      allowSixPlayers: nextAllowSix,
       meta: nextMeta,
       rules: nextRules,
       playersA: body.playersA ? sanitizePlayers(body.playersA, current.playersA) : current.playersA,

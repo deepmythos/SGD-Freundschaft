@@ -41,6 +41,7 @@ export function createDefaultState() {
     rev: 1,
     updatedAt: new Date().toISOString(),
     preset: "liga4",
+    allowSixPlayers: false,
     meta: {
       teamA: "SG Dietzenbach",
       teamB: "Gastteam",

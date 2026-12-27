@@ -83,6 +83,7 @@
       presetTitle: "Spielformat",
       presetFriendly: "6 Spieler (2 Courts)",
       presetLiga: "4 Spieler (2 Courts)",
+      allowSixLabel: "6 Spieler-Modus anzeigen",
       teamALabel: "Mannschaft A",
       teamBLabel: "Mannschaft B",
       dateLabel: "Datum",
@@ -228,6 +229,7 @@
       presetTitle: "Thể thức",
       presetFriendly: "6 VĐV (2 sân)",
       presetLiga: "4 VĐV (2 sân)",
+      allowSixLabel: "Hiển thị chế độ 6 VĐV",
       teamALabel: "Đội A",
       teamBLabel: "Đội B",
       dateLabel: "Ngày",
@@ -355,6 +357,7 @@
     return {
       rev: 0,
       preset: "liga4",
+      allowSixPlayers: false,
       meta: {
         teamA: "SG Dietzenbach",
         teamB: "Gastteam",
@@ -669,7 +672,7 @@
   function positionSegThumb(trackEl, instant = false) {
     if (!trackEl) return;
     const thumb = trackEl.querySelector(".seg-thumb");
-    const tabs = Array.from(trackEl.querySelectorAll(".seg-tab"));
+    const tabs = Array.from(trackEl.querySelectorAll(".seg-tab")).filter((btn) => !btn.hidden && btn.offsetParent !== null);
     if (!thumb || !tabs.length) return;
     const activeIdx = Math.max(0, tabs.findIndex((btn) => btn.classList.contains("active")));
     const innerWidth = trackEl.clientWidth - 8;
@@ -919,8 +922,19 @@
   }
 
   function renderLineupView() {
-    const preset = getPreset();
     const isAdmin = authRole === "admin";
+    const allowSix = Boolean(state.allowSixPlayers);
+    const sixBtn = $("presetSixBtn");
+    if (sixBtn) sixBtn.hidden = !allowSix;
+    const allowSixChk = $("inputAllowSixPlayers");
+    if (allowSixChk) {
+      allowSixChk.checked = allowSix;
+      allowSixChk.disabled = !isAdmin;
+    }
+    if (!allowSix && state.preset === "freundschaft6") {
+      state.preset = "liga4";
+    }
+    const preset = getPreset();
     const disAttr = isAdmin ? "" : "disabled";
 
     document.querySelectorAll('[data-seg="preset"] .seg-tab').forEach((btn) => {
@@ -1208,6 +1222,7 @@
       method: "PUT",
       body: JSON.stringify({
         preset: state.preset,
+        allowSixPlayers: Boolean(state.allowSixPlayers),
         meta: state.meta,
         rules: state.rules,
         playersA: state.playersA,
@@ -1728,11 +1743,20 @@
     // Preset switch (Admin)
     document.querySelectorAll('[data-seg="preset"] .seg-tab').forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (authRole !== "admin" || state.preset === btn.dataset.preset) return;
+        if (authRole !== "admin" || btn.hidden || state.preset === btn.dataset.preset) return;
         state.preset = btn.dataset.preset;
         adminDirty = true;
         renderAll();
       });
+    });
+
+    // Admin toggle to show/hide 6-player mode
+    $("inputAllowSixPlayers").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      state.allowSixPlayers = e.target.checked;
+      if (!state.allowSixPlayers) state.preset = "liga4";
+      adminDirty = true;
+      renderAll();
     });
 
     // Admin meta & rules edits

@@ -181,10 +181,14 @@
             <button type="button" class="seg-tab active" data-preset="liga4">
               <span data-i18n="presetLiga">4 Spieler (2 Courts)</span>
             </button>
-            <button type="button" class="seg-tab" data-preset="freundschaft6">
+            <button type="button" class="seg-tab" data-preset="freundschaft6" id="presetSixBtn" hidden>
               <span data-i18n="presetFriendly">6 Spieler (2 Courts)</span>
             </button>
           </div>
+          <label class="toggle-row admin-only">
+            <input type="checkbox" id="inputAllowSixPlayers" />
+            <span class="toggle-label" data-i18n="allowSixLabel">6 Spieler-Modus anzeigen</span>
+          </label>
           <div class="form-grid form-grid-meta" id="metaFieldsGrid">
             <label class="field">
               <span class="field-label" data-i18n="teamALabel">Mannschaft A</span>
