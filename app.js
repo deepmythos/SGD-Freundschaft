@@ -1118,11 +1118,11 @@
           const dB = getPairAvgDupr("b", p.b);
           return `
             <tr>
-              <td class="num tabular">R${p.round}</td>
-              <td class="num tabular">Court ${p.court}</td>
-              <td><strong>${escapeHtml(getPairDisplay("a", p.a))}</strong> (${getPairCode("a", p.a)}${dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</td>
-              <td class="num">:</td>
-              <td><strong>${escapeHtml(getPairDisplay("b", p.b))}</strong> (${getPairCode("b", p.b)}${dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</td>
+              <td class="num tabular pp-round">R${p.round}</td>
+              <td class="num tabular pp-court">Court ${p.court}</td>
+              <td class="pp-side pp-side-a" data-side="A"><strong>${escapeHtml(getPairDisplay("a", p.a))}</strong> <span class="pp-meta">(${getPairCode("a", p.a)}${dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</span></td>
+              <td class="num pp-vs">:</td>
+              <td class="pp-side pp-side-b" data-side="B"><strong>${escapeHtml(getPairDisplay("b", p.b))}</strong> <span class="pp-meta">(${getPairCode("b", p.b)}${dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</span></td>
             </tr>
           `;
         }).join("")}
