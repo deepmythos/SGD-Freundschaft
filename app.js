@@ -101,7 +101,7 @@
       ruleStrictLabel: "Punktregel streng prüfen (bei Cap reicht 1 Punkt Vorsprung)",
       pairingPreviewTitle: "Paarungsübersicht",
       protocolHeading: "Ergebnisse",
-      protocolHint: "Gesamtwertung, Spielerbilanz mit DUPR, Unterschriften und A4-Druckbogen.",
+      protocolHint: "Gesamtwertung, Spielerbilanz mit DUPR und A4-Druckbogen.",
       copySummary: "Text kopieren",
       summaryTableTitle: "Spielübersicht",
       playerStatsTitle: "Spielerbilanz",
@@ -248,7 +248,7 @@
       ruleStrictLabel: "Kiểm tra chặt luật điểm (ở mốc tối đa chỉ cần hơn 1 điểm)",
       pairingPreviewTitle: "Xem trước cặp đấu",
       protocolHeading: "Kết quả",
-      protocolHint: "Tổng điểm, thống kê VĐV kèm DUPR, chữ ký và bản in A4.",
+      protocolHint: "Tổng điểm, thống kê VĐV kèm DUPR và bản in A4.",
       copySummary: "Sao chép kq",
       summaryTableTitle: "Tổng hợp trận đấu",
       playerStatsTitle: "Thống kê VĐV",
@@ -806,6 +806,23 @@
     $("statMatchesDone").textContent = `${sum.completed} / 6`;
     $("statSets").textContent = `${sum.setsA} : ${sum.setsB}`;
     $("statBalls").textContent = `${sum.ballsA} : ${sum.ballsB}`;
+    if ($("mStatMatchesDone")) $("mStatMatchesDone").textContent = `${sum.completed} / 6`;
+    if ($("mStatSets")) $("mStatSets").textContent = `${sum.setsA} : ${sum.setsB}`;
+    if ($("mStatBalls")) $("mStatBalls").textContent = `${sum.ballsA} : ${sum.ballsB}`;
+
+    const liveBadge = $("liveCourtsBadge");
+    if (liveBadge) {
+      liveBadge.classList.remove("is-live", "is-done");
+      if (sum.allDone) {
+        liveBadge.textContent = t("stateDone");
+        liveBadge.classList.add("is-done");
+      } else if (sum.live > 0) {
+        liveBadge.textContent = `${t("stateLive")} · ${sum.live} ${sum.live === 1 ? "Court" : "Courts"}`;
+        liveBadge.classList.add("is-live");
+      } else {
+        liveBadge.textContent = "2 Courts";
+      }
+    }
 
     const stateTag = $("heroStateTag");
     stateTag.classList.remove("is-live", "is-done");
@@ -837,6 +854,34 @@
       : t("ruleSummaryBo3", { t: r.target, w: r.winBy, m: r.maxPoints, capMinus: r.maxPoints - 1 });
   }
 
+  function renderMobileCourtStrip() {
+    const strip = $("mobileCourtStrip");
+    if (!strip) return;
+    const preset = getPreset();
+    strip.innerHTML = [1, 2].map((courtNo) => {
+      const courtPairs = preset.pairings.filter((p) => p.court === courtNo);
+      const livePair = courtPairs.find((p) => state.matches[p.id - 1]?.status === "live");
+      const openPair = courtPairs.find((p) => state.matches[p.id - 1]?.status !== "final");
+      const activePair = livePair || openPair || courtPairs[courtPairs.length - 1];
+      const m = activePair ? state.matches[activePair.id - 1] : null;
+      const st = m ? computeMatchStats(m) : { playedSets: 0, setsA: 0, setsB: 0 };
+      const dotCls = m?.status === "live" ? "is-live" : m?.status === "final" ? "is-final" : "";
+      const activeCls = courtFilter === String(courtNo) ? "is-selected" : "";
+      const subText = activePair
+        ? `R${activePair.round} · ${t("matchLabel")} ${activePair.id}${st.playedSets ? ` · ${st.setsA}:${st.setsB}` : ""}`
+        : "";
+      return `
+        <button type="button" class="mcs-item ${activeCls}" data-mcs-court="${courtNo}" aria-label="Court ${courtNo}">
+          <span class="mcs-top">
+            <span class="mcs-title">Court ${courtNo}</span>
+            <span class="mcs-sq ${dotCls}" aria-hidden="true"></span>
+          </span>
+          <span class="mcs-sub tabular">${subText}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
   function renderMatchesList() {
     const preset = getPreset();
     const maxSets = getMaxSets();
@@ -846,11 +891,17 @@
       btn.classList.toggle("active", btn.dataset.courtFilter === courtFilter);
     });
     positionSegThumb(document.querySelector('[data-seg="court"]'), false);
+    renderMobileCourtStrip();
 
     const rounds = [1, 2, 3];
     $("matchesList").innerHTML = rounds.map((roundNo) => {
       const roundMatches = preset.pairings.filter((p) => p.round === roundNo && (courtFilter === "all" || String(p.court) === courtFilter));
       if (!roundMatches.length) return "";
+      const roundLive = roundMatches.some((pair) => state.matches[pair.id - 1]?.status === "live");
+      const roundAllDone = roundMatches.every((pair) => state.matches[pair.id - 1]?.status === "final");
+      const roundBadgeCls = roundLive ? "round-badge is-live" : roundAllDone ? "round-badge is-done" : "round-badge";
+      const roundBadgeText = roundLive ? t("stateLive") : roundAllDone ? t("stateDone") : t("stateOpen");
+
       const cardsHtml = roundMatches.map((pair) => {
         const m = state.matches[pair.id - 1];
         const st = computeMatchStats(m);
@@ -858,6 +909,7 @@
         const duprB = getPairAvgDupr("b", pair.b);
         const cardCls = ["court-card", canScore ? "is-interactive" : "is-readonly"];
         if (m.status === "live") cardCls.push("is-live");
+        if (m.status === "final") cardCls.push("is-final");
 
         const setChips = [];
         for (let i = 0; i < maxSets; i++) {
@@ -873,26 +925,25 @@
         const statusText = m.status === "final" ? t("statusFinal") : m.status === "live" ? t("statusLive") : t("statusScheduled");
         const metaA = [getPairCode("a", pair.a), duprA !== null ? `DUPR ${duprA.toFixed(2)}` : ""].filter(Boolean).join(" · ");
         const metaB = [getPairCode("b", pair.b), duprB !== null ? `DUPR ${duprB.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+        const leadA = st.playedSets && st.setsA >= st.setsB;
+        const leadB = st.playedSets && st.setsB >= st.setsA;
 
         return `
           <button type="button" class="${cardCls.join(" ")}" data-open-match="${m.id}" aria-label="${t("matchLabel")} ${m.id} Court ${pair.court}">
             <div class="court-card-head">
-              <div class="court-badges">
-                <span class="court-tag">Court ${pair.court}</span>
-                <span class="court-match-no tabular">${t("matchLabel")} ${m.id}</span>
-              </div>
+              <span class="court-tag">Court ${pair.court} · ${t("matchLabel")} ${m.id}</span>
               <span class="status-tag ${statusCls}">${statusText}</span>
             </div>
 
             <div class="court-team-rows">
-              <div class="court-team-row ${st.winner === "a" ? "is-winner-a" : ""}">
+              <div class="court-team-row ${st.winner === "a" ? "is-winner-a" : ""} ${leadA ? "is-leading" : ""}">
                 <div class="court-team-left">
                   <span class="court-duo">${escapeHtml(getPairDisplay("a", pair.a))}</span>
                   <span class="court-duo-meta tabular">${metaA}</span>
                 </div>
                 <span class="court-sets-num">${st.playedSets ? st.setsA : "–"}</span>
               </div>
-              <div class="court-team-row ${st.winner === "b" ? "is-winner-b" : ""}">
+              <div class="court-team-row ${st.winner === "b" ? "is-winner-b" : ""} ${leadB ? "is-leading" : ""}">
                 <div class="court-team-left">
                   <span class="court-duo">${escapeHtml(getPairDisplay("b", pair.b))}</span>
                   <span class="court-duo-meta tabular">${metaB}</span>
@@ -901,10 +952,11 @@
               </div>
             </div>
 
+            ${(setChips.length || canScore) ? `
             <div class="court-card-foot tabular">
               <span class="match-set-chips">${setChips.join("")}</span>
               ${canScore ? `<span class="court-action-hint">${t("tapToScore")}</span>` : ""}
-            </div>
+            </div>` : ""}
           </button>
         `;
       }).join("");
@@ -913,6 +965,7 @@
         <div class="round-group">
           <div class="round-header">
             <span class="round-title">${t("roundLabel")} ${roundNo}</span>
+            <span class="${roundBadgeCls}">${roundBadgeText}</span>
           </div>
           <div class="courts-grid ${courtFilter !== "all" ? "is-single-court" : ""}">
             ${cardsHtml}
@@ -1016,7 +1069,7 @@
     const roContainer = $("lineupReadonlyView");
     if (roContainer) {
       roContainer.innerHTML = `
-        ${roMetaItems.length ? `<div class="panel"><div class="readonly-meta-strip">${roMetaItems.join("")}</div></div>` : ""}
+        ${roMetaItems.length ? `<div class="panel"><div class="panel-body"><div class="readonly-meta-strip">${roMetaItems.join("")}</div></div></div>` : ""}
         <div class="roster-grid">
           ${buildReadonlyRosterCard("a")}
           ${buildReadonlyRosterCard("b")}
@@ -1199,7 +1252,7 @@
   function setView(viewName) {
     activeView = viewName;
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
-    document.querySelectorAll("[data-view]").forEach((btn) => {
+    document.querySelectorAll(".nav-pill[data-view], .mobile-tab[data-view]").forEach((btn) => {
       const isActive = btn.dataset.view === viewName;
       btn.classList.toggle("active", isActive);
       if (isActive) btn.setAttribute("aria-current", "page");
@@ -1694,6 +1747,23 @@
 
     const doPrint = () => { renderPrintSheet(); window.print(); };
     $("printProtocolBtn").addEventListener("click", doPrint);
+
+    // Mobile sticky court strip click (jump/filter that court)
+    const courtStrip = $("mobileCourtStrip");
+    if (courtStrip) {
+      courtStrip.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-mcs-court]");
+        if (!btn) return;
+        const c = btn.dataset.mcsCourt;
+        if (activeView !== "matches") {
+          courtFilter = c;
+          setView("matches");
+        } else {
+          courtFilter = courtFilter === c ? "all" : c;
+          renderMatchesList();
+        }
+      });
+    }
 
     // Court filter
     document.querySelectorAll('[data-seg="court"] .seg-tab').forEach((btn) => {

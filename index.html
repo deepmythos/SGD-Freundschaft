@@ -26,18 +26,18 @@
         </a>
 
         <nav class="desktop-nav" aria-label="Hauptnavigation">
-          <div class="seg-track desktop-seg" data-seg="nav">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button type="button" class="seg-tab active" data-view="matches" aria-current="page">
-              <span data-i18n="tabMatches">Spiele</span>
-            </button>
-            <button type="button" class="seg-tab" data-view="lineup">
-              <span data-i18n="tabLineup">Aufstellung</span>
-            </button>
-            <button type="button" class="seg-tab" data-view="protocol">
-              <span data-i18n="tabProtocol">Ergebnisse</span>
-            </button>
-          </div>
+          <button type="button" class="nav-pill active" data-view="matches" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+            <span data-i18n="tabMatches">Spiele</span>
+          </button>
+          <button type="button" class="nav-pill" data-view="lineup">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span data-i18n="tabLineup">Aufstellung</span>
+          </button>
+          <button type="button" class="nav-pill" data-view="protocol">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+            <span data-i18n="tabProtocol">Ergebnisse</span>
+          </button>
         </nav>
 
         <div class="header-actions">
@@ -56,6 +56,8 @@
           </button>
         </div>
       </div>
+      <!-- MOBILE STICKY LIVE COURT STRIP (mirrors wevibe.ai.studio) -->
+      <div class="mobile-court-strip" id="mobileCourtStrip" aria-label="Live Courts"></div>
     </header>
 
     <!-- MAIN CONTENT -->
@@ -92,8 +94,25 @@
             </div>
 
             <div class="sb-winner-bar">
-              <span class="sb-winner-label" data-i18n="statWinner">Stand</span>
-              <span class="sb-winner-val" id="statWinner">Offen</span>
+              <div class="sb-winner-left">
+                <span class="sb-winner-label" data-i18n="statWinner">Stand</span>
+                <span class="sb-winner-val" id="statWinner">Offen</span>
+              </div>
+              <button type="button" class="sb-results-link" data-view="protocol" data-i18n="tabProtocol">Ergebnisse</button>
+            </div>
+            <div class="sb-mobile-stats tabular" aria-label="Turnierstatistik">
+              <div class="sb-mstat">
+                <span class="sb-mstat-val" id="mStatMatchesDone">0 / 6</span>
+                <span class="sb-mstat-label" data-i18n="statMatches">Spiele</span>
+              </div>
+              <div class="sb-mstat">
+                <span class="sb-mstat-val" id="mStatSets">0 : 0</span>
+                <span class="sb-mstat-label" data-i18n="statSets">Sätze</span>
+              </div>
+              <div class="sb-mstat">
+                <span class="sb-mstat-val" id="mStatBalls">0 : 0</span>
+                <span class="sb-mstat-label" data-i18n="statPoints">Bälle</span>
+              </div>
             </div>
           </div>
 
@@ -120,28 +139,29 @@
           </aside>
         </div>
 
-        <div class="section-head">
+        <div class="section-head section-head-matches">
           <div>
             <h1 class="section-title" id="matchesHeading" data-i18n="matchesHeading">Spielpaarungen</h1>
             <p class="section-hint" id="matchesRuleSummary"></p>
           </div>
-          <div class="section-actions">
-            <div class="seg-track court-filter-seg" data-seg="court">
-              <span class="seg-thumb" aria-hidden="true"></span>
-              <button type="button" class="seg-tab active" data-court-filter="all">
-                <span data-i18n="filterAll">Alle</span>
-              </button>
-              <button type="button" class="seg-tab" data-court-filter="1">
-                <span>Court 1</span>
-              </button>
-              <button type="button" class="seg-tab" data-court-filter="2">
-                <span>Court 2</span>
-              </button>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm scorer-only" id="scoreActionBtn">
-              <span id="scoreActionLabel" data-i18n="nextOpenBtn">Nächstes Spiel</span>
+          <span class="live-courts-badge tabular" id="liveCourtsBadge"></span>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="court-pills" role="group" aria-label="Court Filter" data-seg="court">
+            <button type="button" class="court-pill seg-tab active" data-court-filter="all">
+              <span data-i18n="filterAll">Alle</span>
+            </button>
+            <button type="button" class="court-pill seg-tab" data-court-filter="1">
+              <span>Court 1</span>
+            </button>
+            <button type="button" class="court-pill seg-tab" data-court-filter="2">
+              <span>Court 2</span>
             </button>
           </div>
+          <button type="button" class="btn btn-primary btn-sm scorer-only" id="scoreActionBtn">
+            <span id="scoreActionLabel" data-i18n="nextOpenBtn">Nächstes Spiel</span>
+          </button>
         </div>
 
         <div class="rounds-container" id="matchesList"></div>
@@ -174,6 +194,7 @@
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="presetTitle">Spielformat</h2>
           </div>
+          <div class="panel-body">
           <div class="seg-track seg-full" data-seg="preset">
             <span class="seg-thumb" aria-hidden="true"></span>
             <button type="button" class="seg-tab active" data-preset="liga4">
@@ -227,6 +248,7 @@
               </select>
             </label>
           </div>
+          </div>
         </div>
 
         <div class="roster-grid">
@@ -236,8 +258,9 @@
                 <h2 class="panel-title" id="rosterTitleA">Mannschaft A</h2>
                 <span class="panel-sub tabular" id="rosterDuprA"></span>
               </div>
-              <button type="button" class="text-btn admin-only" id="clearRosterABtn" data-i18n="clearNames">Leeren</button>
+              <button type="button" class="text-btn panel-action-btn admin-only" id="clearRosterABtn" data-i18n="clearNames">Leeren</button>
             </div>
+            <div class="panel-body">
             <div class="roster-col-head">
               <span>#</span>
               <span>Pos.</span>
@@ -245,6 +268,7 @@
               <span>DUPR</span>
             </div>
             <div class="roster-list" id="rosterListA"></div>
+            </div>
           </div>
 
           <div class="panel">
@@ -253,8 +277,9 @@
                 <h2 class="panel-title" id="rosterTitleB">Mannschaft B</h2>
                 <span class="panel-sub tabular" id="rosterDuprB"></span>
               </div>
-              <button type="button" class="text-btn admin-only" id="clearRosterBBtn" data-i18n="clearNames">Leeren</button>
+              <button type="button" class="text-btn panel-action-btn admin-only" id="clearRosterBBtn" data-i18n="clearNames">Leeren</button>
             </div>
+            <div class="panel-body">
             <div class="roster-col-head">
               <span>#</span>
               <span>Pos.</span>
@@ -262,6 +287,7 @@
               <span>DUPR</span>
             </div>
             <div class="roster-list" id="rosterListB"></div>
+            </div>
           </div>
         </div>
 
@@ -269,6 +295,7 @@
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="rulesTitle">Spielmodus</h2>
           </div>
+          <div class="panel-body">
           <div class="form-grid form-grid-rules">
             <label class="field">
               <span class="field-label" data-i18n="ruleSetsLabel">Gewinnsätze</span>
@@ -294,6 +321,7 @@
             <input type="checkbox" id="inputStrict" />
             <span class="toggle-label" data-i18n="ruleStrictLabel">Punktregel streng prüfen (bei Cap reicht 1 Punkt Vorsprung)</span>
           </label>
+          </div>
         </div>
         </div>
 
@@ -312,7 +340,7 @@
         <div class="section-head">
           <div>
             <h1 class="section-title" id="protocolHeading" data-i18n="protocolHeading">Ergebnisse</h1>
-            <p class="section-hint" data-i18n="protocolHint">Gesamtwertung, Spielerbilanz mit DUPR, Unterschriften und A4-Druckbogen.</p>
+            <p class="section-hint" data-i18n="protocolHint">Gesamtwertung, Spielerbilanz mit DUPR und A4-Druckbogen.</p>
           </div>
           <div class="section-actions">
             <button type="button" class="btn btn-primary btn-sm" id="printProtocolBtn">
@@ -345,29 +373,30 @@
           <div class="panel-head">
             <h2 class="panel-title" data-i18n="noteTitle">Bemerkung</h2>
           </div>
-          <p class="readonly-note viewer-only" id="readonlyNotesText"></p>
-          <label class="field auth-only">
-            <span class="sr-only" data-i18n="noteTitle">Bemerkung</span>
-            <textarea id="inputNotes" rows="3" maxlength="500" placeholder="Besondere Vorkommnisse, Dank, Platzhinweise"></textarea>
-          </label>
+          <div class="panel-body">
+            <p class="readonly-note viewer-only" id="readonlyNotesText"></p>
+            <label class="field auth-only">
+              <span class="sr-only" data-i18n="noteTitle">Bemerkung</span>
+              <textarea id="inputNotes" rows="3" maxlength="500" placeholder="Besondere Vorkommnisse, Dank, Platzhinweise"></textarea>
+            </label>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- MOBILE BOTTOM TAB BAR -->
+    <!-- MOBILE BOTTOM TAB BAR (full-height #B8E600 active tile matching wevibe.ai.studio) -->
     <nav class="mobile-nav" aria-label="Mobile Navigation">
-      <div class="seg-track mobile-seg" data-seg="mnav">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" class="seg-tab mobile-tab active" data-view="matches" aria-current="page">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+      <div class="mobile-nav-grid">
+        <button type="button" class="mobile-tab active" data-view="matches" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
           <span data-i18n="tabMatches">Spiele</span>
         </button>
-        <button type="button" class="seg-tab mobile-tab" data-view="lineup">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <button type="button" class="mobile-tab" data-view="lineup">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span data-i18n="tabLineup">Aufstellung</span>
         </button>
-        <button type="button" class="seg-tab mobile-tab" data-view="protocol">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+        <button type="button" class="mobile-tab" data-view="protocol">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
           <span data-i18n="tabProtocol">Ergebnisse</span>
         </button>
       </div>
