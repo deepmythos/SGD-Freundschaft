@@ -1818,7 +1818,7 @@
               <tr class="pr-sum">
                 <td colspan="4" class="pr-sum-label">Summe:</td>
                 <td colspan="3" class="pr-sum-balls">
-                  <div class="pr-balls-row"><span>Bälle A:</span><span>${hasScores ? sum.ballsA : ":"}</span></div>
+                  <div class="pr-balls-row"><span>Bälle A:</span><span>${hasScores ? sum.ballsA : ""}</span></div>
                   <div class="pr-balls-row"><span>Bälle B:</span><span>${hasScores ? sum.ballsB : ""}</span></div>
                 </td>
                 <td>${hasScores ? `${sum.setsA} : ${sum.setsB}` : ":"}</td>
