@@ -1690,112 +1690,165 @@
     }
   }
 
-  /* A4 Print Sheet */
+  /* Official SG Dietzenbach A4 Portrait Print Sheet (4 Spieler & 6 Spieler modes) */
   function renderPrintSheet() {
     const preset = getPreset();
-    const blank = false;
+    const isFour = state.preset === "liga4";
     const sum = computeTieSummary();
-    const titleLeft = state.preset === "liga4" ? t("printLigaTitle") : t("printMatchTitle");
+    const showDupr = state.showDupr !== false;
     const dateFmt = state.meta.date ? state.meta.date.split("-").reverse().join(".") : "";
+    const modeLabel = isFour ? "Doppel (4 Spieler / Mannschaft)" : "Doppel (6 Spieler)";
+    const lineupTitle = isFour ? "Aufstellung (4 Spieler pro Mannschaft)" : "Aufstellung (6 Spieler)";
+    const pairSub = isFour ? "Spieler/in 1 / 2" : "Spieler 1 / Spieler 2";
+    const footerLeft = isFour
+      ? "SG Dietzenbach Pickleball – Freundschaftsspiel (4 Spieler pro Mannschaft)"
+      : "SG Dietzenbach Pickleball – Freundschaftsspiel";
 
-    const chk = (val, target) => `
-      <span class="pr-check">
-        <span class="pr-check-box">${val === target ? "X" : ""}</span>
-        <span>${target}</span>
-      </span>
-    `;
-
-    const rosterRows = [];
-    for (let i = 0; i < preset.playerCount; i++) {
-      const pA = getPlayer("a", i + 1);
-      const pB = getPlayer("b", i + 1);
-      const dA = pA.dupr ? ` (${escapeHtml(pA.dupr)})` : "";
-      const dB = pB.dupr ? ` (${escapeHtml(pB.dupr)})` : "";
-      rosterRows.push(`
-        <tr>
-          <td style="width:36px">${blank ? "" : escapeHtml(pA.pos)}</td>
-          <td class="pr-left"><strong>A${i + 1}:</strong> ${blank ? "" : escapeHtml(pA.name) + dA}</td>
-          <td class="pr-sep"></td>
-          <td class="pr-left"><strong>B${i + 1}:</strong> ${blank ? "" : escapeHtml(pB.name) + dB}</td>
-          <td style="width:36px">${blank ? "" : escapeHtml(pB.pos)}</td>
-        </tr>
-      `);
-    }
+    const buildRosterTable = (side) => {
+      const teamName = escapeHtml((side === "a" ? state.meta.teamA : state.meta.teamB) || (side === "a" ? "Mannschaft A" : "Mannschaft B"));
+      const prefix = side === "a" ? "A" : "B";
+      const rows = Array.from({ length: preset.playerCount }, (_, i) => {
+        const p = getPlayer(side, i + 1);
+        const duprCell = showDupr && p.dupr ? escapeHtml(p.dupr) : "";
+        const posCell = `<td class="pr-pos"><strong>${prefix}${i + 1}:</strong></td>`;
+        const nameCell = `<td class="pr-left">${escapeHtml(p.name)}</td>`;
+        const duprTd = `<td class="pr-dupr">${duprCell}</td>`;
+        return `<tr>${side === "a" ? posCell + nameCell + duprTd : duprTd + nameCell + posCell}</tr>`;
+      }).join("");
+      const headCols = side === "a"
+        ? `<th class="pr-pos">Pos.</th><th>Name</th><th class="pr-dupr">DUPR-ID /<br />Wert</th>`
+        : `<th class="pr-dupr">DUPR-ID /<br />Wert</th><th>Name</th><th class="pr-pos">Pos.</th>`;
+      return `
+        <table class="pr-table pr-roster-table">
+          <thead>
+            <tr class="pr-group-head"><th colspan="3">${teamName}</th></tr>
+            <tr class="pr-col-head">${headCols}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    };
 
     const matchRows = preset.pairings.map((pair, idx) => {
       const m = state.matches[idx];
       const st = computeMatchStats(m);
       const cellSet = (si) => {
-        if (blank) return ":";
         const s = m.sets[si];
         return s && s.a !== null && s.b !== null ? `${s.a} : ${s.b}` : ":";
       };
-      const nameA1 = blank ? `A${pair.a[0]}` : escapeHtml(getPlayerName("a", pair.a[0]));
-      const nameA2 = blank ? `A${pair.a[1]}` : escapeHtml(getPlayerName("a", pair.a[1]));
-      const nameB1 = blank ? `B${pair.b[0]}` : escapeHtml(getPlayerName("b", pair.b[0]));
-      const nameB2 = blank ? `B${pair.b[1]}` : escapeHtml(getPlayerName("b", pair.b[1]));
+      const hasNamesA = getPlayer("a", pair.a[0]).name || getPlayer("a", pair.a[1]).name;
+      const hasNamesB = getPlayer("b", pair.b[0]).name || getPlayer("b", pair.b[1]).name;
+      const pairA = hasNamesA
+        ? `${escapeHtml(getPlayerName("a", pair.a[0]))} + ${escapeHtml(getPlayerName("a", pair.a[1]))}`
+        : `A${pair.a[0]} + A${pair.a[1]}`;
+      const pairB = hasNamesB
+        ? `${escapeHtml(getPlayerName("b", pair.b[0]))} + ${escapeHtml(getPlayerName("b", pair.b[1]))}`
+        : `B${pair.b[0]} + B${pair.b[1]}`;
       const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
       const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
 
       return `
         <tr>
-          <td>R${pair.round}·C${pair.court}</td>
-          <td class="pr-left">${nameA1}</td>
-          <td class="pr-left">${nameA2}</td>
-          <td>-</td>
-          <td class="pr-left">${nameB1}</td>
-          <td class="pr-left">${nameB2}</td>
+          <td class="pr-spiel-no"><strong>${m.id}</strong></td>
+          <td>${pairA}</td>
+          <td class="pr-dash">–</td>
+          <td>${pairB}</td>
           <td>${cellSet(0)}</td>
           <td>${cellSet(1)}</td>
           <td>${cellSet(2)}</td>
-          <td>${blank || !st.playedSets ? ":" : `${st.setsA} : ${st.setsB}`}</td>
-          <td>${blank || m.status !== "final" ? ":" : `${gameA} : ${gameB}`}</td>
+          <td>${!st.playedSets ? ":" : `${st.setsA} : ${st.setsB}`}</td>
+          <td>${m.status !== "final" ? ":" : `${gameA} : ${gameB}`}</td>
         </tr>
       `;
     }).join("");
 
-    const winnerText = blank ? "" : sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
-    const sigImg = () => "";
+    const hasScores = sum.completed > 0 || sum.setsA > 0 || sum.setsB > 0;
+    const winnerText = sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
+    const teamALabel = escapeHtml(state.meta.teamA || "Mannschaft A");
+    const teamBLabel = escapeHtml(state.meta.teamB || "Mannschaft B");
 
     $("printSheet").innerHTML = `
-      <div class="pr-banner">
-        <div class="pr-banner-cell">${escapeHtml(titleLeft)}</div>
-        <div class="pr-banner-logo"><img src="assets/sgd-pickleball-logo.webp" alt="SG Dietzenbach Pickleball" /></div>
-        <div class="pr-banner-cell">${escapeHtml(t("printClubTitle"))}</div>
+      <div class="pr-page">
+        <div class="pr-top">
+          <div class="pr-banner">
+            <div class="pr-banner-cell">MANNSCHAFTSMATCH</div>
+            <div class="pr-banner-mid">
+              <div class="pr-club-main">SG DIETZENBACH</div>
+              <div class="pr-club-sub">PICKLEBALL</div>
+            </div>
+            <div class="pr-banner-cell">FREUNDSCHAFTSSPIEL</div>
+          </div>
+
+          <div class="pr-meta-grid">
+            <div class="pr-meta-item"><span class="pr-meta-label">Datum:</span><span class="pr-meta-line">${escapeHtml(dateFmt)}</span></div>
+            <div class="pr-meta-item"><span class="pr-meta-label">Ort:</span><span class="pr-meta-line">${escapeHtml(state.meta.location || "")}</span></div>
+            <div class="pr-meta-item"><span class="pr-meta-label">Spielbeginn:</span><span class="pr-meta-line">${escapeHtml(state.meta.time || "")}</span></div>
+            <div class="pr-meta-item"><span class="pr-meta-label">Spielmodus:</span><span class="pr-meta-text">${escapeHtml(modeLabel)}</span></div>
+          </div>
+
+          <div class="pr-vs-row">
+            <div class="pr-team-head">${teamALabel}</div>
+            <div class="pr-vs">vs.</div>
+            <div class="pr-team-head">${teamBLabel}</div>
+          </div>
+
+          <div class="pr-section-title">${lineupTitle}</div>
+          <div class="pr-rosters">
+            ${buildRosterTable("a")}
+            ${buildRosterTable("b")}
+          </div>
+
+          <table class="pr-table pr-results-table">
+            <thead>
+              <tr class="pr-group-head"><th colspan="9">Ergebnisse</th></tr>
+              <tr class="pr-col-head">
+                <th class="pr-col-spiel">Spiel</th>
+                <th class="pr-col-pair">${teamALabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
+                <th class="pr-col-vs">vs.</th>
+                <th class="pr-col-pair">${teamBLabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
+                <th class="pr-col-set">Satz 1</th>
+                <th class="pr-col-set">Satz 2</th>
+                <th class="pr-col-set">Satz 3</th>
+                <th class="pr-col-tot">Sätze</th>
+                <th class="pr-col-tot">Spiele</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matchRows}
+              <tr class="pr-sum">
+                <td colspan="4" class="pr-sum-label">Summe:</td>
+                <td colspan="3" class="pr-sum-balls">
+                  <div class="pr-balls-row"><span>Bälle A:</span><span>${hasScores ? sum.ballsA : ":"}</span></div>
+                  <div class="pr-balls-row"><span>Bälle B:</span><span>${hasScores ? sum.ballsB : ""}</span></div>
+                </td>
+                <td>${hasScores ? `${sum.setsA} : ${sum.setsB}` : ":"}</td>
+                <td>${hasScores ? `${sum.matchesA} : ${sum.matchesB}` : ":"}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="pr-winner-row">
+            <span class="pr-winner-label">Sieger:</span>
+            <span class="pr-winner-line">${escapeHtml(winnerText)}</span>
+          </div>
+
+          <div class="pr-sign-row">
+            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">Schiedsrichter</div></div>
+            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamALabel} (Unterschrift)</div></div>
+            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamBLabel} (Unterschrift)</div></div>
+          </div>
+
+          <div class="pr-note-row">
+            <span class="pr-note-label">Bemerkung:</span>
+            <span class="pr-note-line">${escapeHtml(state.notes || "")}</span>
+          </div>
+        </div>
+
+        <div class="pr-footer">
+          <span>${footerLeft}</span>
+          <span>Page 1 of 1</span>
+        </div>
       </div>
-      <div class="pr-meta-grid">
-        <div class="pr-meta-box"><span class="pr-meta-label">${t("klasseLabel")}:</span>${chk(state.meta.klasse, "Regionalliga")}${chk(state.meta.klasse, "Oberliga")}${chk(state.meta.klasse, "Bezirksliga")}</div>
-        <div class="pr-meta-box"><span class="pr-meta-label">${t("dateLabel")}:</span><span>${escapeHtml(dateFmt)}</span></div>
-        <div class="pr-meta-box"><span class="pr-meta-label">${t("staffelLabel")}:</span>${chk(state.meta.staffel, "Nord")}${chk(state.meta.staffel, "Mitte")}${chk(state.meta.staffel, "Süd")}</div>
-        <div class="pr-meta-box"><span class="pr-meta-label">${t("locationLabel")}:</span><span>${escapeHtml(state.meta.location)}</span></div>
-      </div>
-      <div class="pr-vs-row">
-        <div><div class="pr-team-line">${escapeHtml(state.meta.teamA)}</div><div class="pr-team-sub">${t("teamALabel")}</div></div>
-        <div class="pr-vs">vs.</div>
-        <div><div class="pr-team-line">${escapeHtml(state.meta.teamB)}</div><div class="pr-team-sub">${t("teamBLabel")}</div></div>
-      </div>
-      <table class="pr-table">
-        <thead><tr><th style="width:36px">Pos.*</th><th class="pr-left">Name / DUPR (${escapeHtml(state.meta.teamA)})</th><th class="pr-sep" style="background:transparent"></th><th class="pr-left">Name / DUPR (${escapeHtml(state.meta.teamB)})</th><th style="width:36px">Pos.*</th></tr></thead>
-        <tbody>${rosterRows.join("")}</tbody>
-      </table>
-      <div class="pr-footnote">${t("printPosNote")}</div>
-      <table class="pr-table">
-        <thead>
-          <tr><th rowspan="2" style="width:48px">Runde</th><th colspan="2">${escapeHtml(state.meta.teamA)}</th><th rowspan="2" style="width:16px"></th><th colspan="2">${escapeHtml(state.meta.teamB)}</th><th colspan="5">Ergebnisse</th></tr>
-          <tr class="pr-subhead"><th>Spieler/in 1</th><th>Spieler/in 2</th><th>Spieler/in 1</th><th>Spieler/in 2</th><th style="width:54px">Satz 1</th><th style="width:54px">Satz 2</th><th style="width:54px">Satz 3</th><th style="width:46px">${t("colSets")}</th><th style="width:46px">${t("colGames")}</th></tr>
-        </thead>
-        <tbody>
-          ${matchRows}
-          <tr class="pr-sum"><td colspan="6" style="text-align:right">${t("colSum")}:</td><td colspan="3">${blank ? "Bälle A : Bälle B" : `${sum.ballsA} : ${sum.ballsB}`}</td><td>${blank ? ":" : `${sum.setsA} : ${sum.setsB}`}</td><td>${blank ? ":" : `${sum.matchesA} : ${sum.matchesB}`}</td></tr>
-        </tbody>
-      </table>
-      <div class="pr-sign-row">
-        <div><div class="pr-sign-label">${t("winnerPrefix")}:</div><div class="pr-winner-box">${escapeHtml(winnerText)}</div></div>
-        <div><div class="pr-sign-label">${t("sigRef")}:</div><div class="pr-sign-line">${sigImg("ref")}</div></div>
-        <div><div class="pr-sign-label">${escapeHtml(state.meta.teamA)}:</div><div class="pr-sign-line">${sigImg("teamA")}</div></div>
-        <div><div class="pr-sign-label">${escapeHtml(state.meta.teamB)}:</div><div class="pr-sign-line">${sigImg("teamB")}</div></div>
-      </div>
-      <div class="pr-note-box"><div class="pr-sign-label">${t("noteTitle")}:</div><div class="pr-note-line">${blank ? "" : escapeHtml(state.notes || "")}</div></div>
     `;
   }
 
