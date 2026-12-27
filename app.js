@@ -1182,13 +1182,6 @@
     if (roNotes) roNotes.textContent = noteText;
     const notesPanel = $("notesPanel");
     if (notesPanel) notesPanel.style.display = (canEditProtocol || noteText) ? "" : "none";
-    $("inputPrintBlank").checked = Boolean(prefs.printBlank);
-    $("sigLabelA").textContent = state.meta.teamA || t("teamALabel");
-    $("sigLabelB").textContent = state.meta.teamB || t("teamBLabel");
-    document.querySelectorAll("[data-clear-sig]").forEach((b) => {
-      b.style.display = canEditProtocol ? "" : "none";
-    });
-    drawSavedSignatures();
   }
 
   function renderAll() {
@@ -1550,27 +1543,6 @@
     showToast(t("toastSaved", { id: savedId, sa: st.setsA, sb: st.setsB }), true);
   }
 
-  /* Signatures (saved to server via /api/protocol) */
-  const sigCanvases = ["ref", "teamA", "teamB"];
-  const sigMap = { ref: "sigRef", teamA: "sigTeamA", teamB: "sigTeamB" };
-
-  function drawSavedSignatures() {
-    sigCanvases.forEach((key) => {
-      const canvas = $(sigMap[key]);
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const dataUrl = state.signatures[key];
-      if (!dataUrl) return;
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      };
-      img.src = dataUrl;
-    });
-  }
-
   async function persistProtocol(patch) {
     if (authRole === "viewer") return;
     const res = await apiFetch("/api/protocol", { method: "PUT", body: JSON.stringify(patch) });
@@ -1580,59 +1552,10 @@
     }
   }
 
-  function initSignaturePads() {
-    sigCanvases.forEach((key) => {
-      const canvas = $(sigMap[key]);
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      let drawing = false;
-
-      const getPoint = (ev) => {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          x: ((ev.clientX - rect.left) / rect.width) * canvas.width,
-          y: ((ev.clientY - rect.top) / rect.height) * canvas.height
-        };
-      };
-
-      canvas.addEventListener("pointerdown", (ev) => {
-        if (authRole === "viewer") {
-          showToast(t("signaturesHint"));
-          return;
-        }
-        ev.preventDefault();
-        drawing = true;
-        canvas.setPointerCapture(ev.pointerId);
-        const pt = getPoint(ev);
-        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--sig-ink").trim() || "#062147";
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(pt.x, pt.y);
-      });
-      canvas.addEventListener("pointermove", (ev) => {
-        if (!drawing) return;
-        const pt = getPoint(ev);
-        ctx.lineTo(pt.x, pt.y);
-        ctx.stroke();
-      });
-      const stopDrawing = () => {
-        if (!drawing) return;
-        drawing = false;
-        const dataUrl = canvas.toDataURL("image/png");
-        state.signatures[key] = dataUrl;
-        persistProtocol({ signatures: { [key]: dataUrl } });
-      };
-      canvas.addEventListener("pointerup", stopDrawing);
-      canvas.addEventListener("pointercancel", stopDrawing);
-    });
-  }
-
   /* A4 Print Sheet */
   function renderPrintSheet() {
     const preset = getPreset();
-    const blank = Boolean(prefs.printBlank);
+    const blank = false;
     const sum = computeTieSummary();
     const titleLeft = state.preset === "liga4" ? t("printLigaTitle") : t("printMatchTitle");
     const dateFmt = state.meta.date ? state.meta.date.split("-").reverse().join(".") : "";
@@ -1694,7 +1617,7 @@
     }).join("");
 
     const winnerText = blank ? "" : sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
-    const sigImg = (key) => (!blank && state.signatures[key]) ? `<img src="${state.signatures[key]}" alt="Unterschrift" />` : "";
+    const sigImg = () => "";
 
     $("printSheet").innerHTML = `
       <div class="pr-banner">
@@ -1894,69 +1817,6 @@
       noteTimer = setTimeout(() => persistProtocol({ notes: state.notes }), 500);
     });
 
-    $("inputPrintBlank").addEventListener("change", (e) => {
-      prefs.printBlank = e.target.checked;
-      savePrefs();
-      renderPrintSheet();
-    });
-
-    document.querySelectorAll("[data-clear-sig]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.clearSig;
-        state.signatures[key] = "";
-        drawSavedSignatures();
-        persistProtocol({ signatures: { [key]: "" } });
-      });
-    });
-
-    $("exportJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `sgd-freundschaft-${state.meta.date || "match"}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast(t("toastExported"));
-    });
-
-    $("importJsonInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file || authRole !== "admin") return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          const res = await apiFetch("/api/admin/state", {
-            method: "PUT",
-            body: JSON.stringify({ action: "importState", state: parsed })
-          });
-          if (!res.ok) throw new Error("fail");
-          state = res.data.state;
-          adminDirty = false;
-          renderAll();
-          showToast(t("toastImported"));
-        } catch {
-          showToast(t("toastImportErr"));
-        }
-        e.target.value = "";
-      };
-      reader.readAsText(file);
-    });
-
-    $("resetScoresBtn").addEventListener("click", async () => {
-      if (authRole !== "admin" || !window.confirm(t("confirmResetScores"))) return;
-      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "resetScores" }) });
-      if (res.ok) { state = res.data.state; renderAll(); showToast(t("toastResetScores")); }
-    });
-    $("resetAllBtn").addEventListener("click", async () => {
-      if (authRole !== "admin" || !window.confirm(t("confirmResetAll"))) return;
-      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "resetAll" }) });
-      if (res.ok) { state = res.data.state; adminDirty = false; renderAll(); showToast(t("toastResetAll")); }
-    });
-
     // Undo toast (restores previous match via /api/score)
     $("toastUndoBtn").addEventListener("click", async () => {
       if (!undoPayload || authRole !== "scorer") return;
@@ -2052,7 +1912,6 @@
 
   // Boot: load session & live state from server, then poll gently every 6s
   renderAll();
-  initSignaturePads();
   bindEvents();
   refreshSessionAndState(false).then(() => requestAnimationFrame(() => refreshAllSegThumbs(true)));
   pollTimer = setInterval(() => {
