@@ -3560,11 +3560,11 @@ input[type="password"]:focus {
   }
 }
 
-/* DEDICATED A4 PORTRAIT PRINT LAYOUT (official SG Dietzenbach Freundschaftsspiel sheets — strictly 1 page) */
+/* DEDICATED A4 PORTRAIT PRINT LAYOUT (exact 1:1 visual match to official SG Dietzenbach PDF sheets) */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm 12mm;
+    margin: 14mm 15mm 12mm;
     background: #ffffff;
   }
 
@@ -3576,21 +3576,21 @@ input[type="password"]:focus {
     --canvas: #ffffff;
     --surface: #ffffff;
     --print-bg: #ffffff;
-    --print-ink: #0f1e36;
-    --print-muted: #42546e;
-    --print-bar: #062147;
+    --print-ink: #000000;
+    --print-muted: #555555;
+    --print-bar: #000000;
     --print-bar-fg: #ffffff;
-    --print-tint: #eaf2fa;
-    --print-line: #062147;
-    --print-line-soft: #8da2ba;
+    --print-tint: #f2f4f7;
+    --print-line: #000000;
+    --print-line-soft: #000000;
     background: #ffffff !important;
-    color: #0f1e36 !important;
+    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
     overflow: visible !important;
     font-family: var(--font);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.3;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -3607,7 +3607,7 @@ input[type="password"]:focus {
     width: 100%;
     max-width: 100%;
     background: #ffffff !important;
-    color: #0f1e36 !important;
+    color: #000000 !important;
     box-sizing: border-box;
     break-inside: avoid;
     page-break-inside: avoid;
@@ -3618,26 +3618,26 @@ input[type="password"]:focus {
     flex-direction: column;
     justify-content: space-between;
     width: 100%;
-    min-height: 266mm;
+    min-height: 254mm;
     box-sizing: border-box;
   }
 
   .pr-banner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
     align-items: stretch;
     border: 1.5px solid var(--print-bar);
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     box-sizing: border-box;
   }
 
   .pr-banner-cell {
     background: var(--print-bar);
     color: var(--print-bar-fg);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    padding: 16px 8px;
+    padding: 20px 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3647,7 +3647,7 @@ input[type="password"]:focus {
   .pr-banner-mid {
     background: var(--print-bg);
     color: var(--print-ink);
-    padding: 8px 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3656,30 +3656,30 @@ input[type="password"]:focus {
   }
 
   .pr-club-main {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     line-height: 1.15;
   }
 
   .pr-club-sub {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     margin-top: 2px;
   }
 
   .pr-meta-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px 24px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 10px 24px;
     margin-bottom: 20px;
   }
 
   .pr-meta-item {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    font-size: 11px;
+    gap: 10px;
+    font-size: 11.5px;
     min-width: 0;
   }
 
@@ -3690,6 +3690,7 @@ input[type="password"]:focus {
 
   .pr-meta-line {
     flex: 1;
+    max-width: 72%;
     min-width: 0;
     border-bottom: 1px solid var(--print-line);
     min-height: 16px;
@@ -3697,39 +3698,39 @@ input[type="password"]:focus {
   }
 
   .pr-meta-text {
-    font-weight: 500;
+    font-weight: 400;
   }
 
   .pr-vs-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
     align-items: center;
-    gap: 16px;
-    margin: 8px 0 12px;
+    width: 82%;
+    margin: 6px auto 16px;
     text-align: center;
   }
 
   .pr-team-head {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
   }
 
   .pr-vs {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
   }
 
   .pr-section-title {
     text-align: center;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    margin: 4px 0 8px;
+    margin: 0 0 12px;
   }
 
   .pr-rosters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
+    gap: 24px;
     margin-bottom: 20px;
   }
 
@@ -3754,9 +3755,9 @@ input[type="password"]:focus {
   .pr-group-head th {
     background: var(--print-tint);
     color: var(--print-ink);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
-    padding: 6px 8px;
+    padding: 8px 8px;
   }
 
   .pr-col-head th {
@@ -3764,8 +3765,8 @@ input[type="password"]:focus {
     color: var(--print-ink);
     font-size: 9.5px;
     font-weight: 700;
-    line-height: 1.2;
-    padding: 6px 4px;
+    line-height: 1.25;
+    padding: 8px 4px;
   }
 
   .pr-th-sub {
@@ -3774,10 +3775,11 @@ input[type="password"]:focus {
 
   .pr-roster-table tbody td {
     height: 28px;
+    font-size: 11px;
   }
 
   .pr-roster-table .pr-pos {
-    width: 13%;
+    width: 14%;
   }
 
   .pr-roster-table .pr-dupr {
@@ -3789,8 +3791,8 @@ input[type="password"]:focus {
   }
 
   .pr-results-table tbody td {
-    height: 30px;
-    font-size: 10px;
+    height: 31px;
+    font-size: 11px;
   }
 
   .pr-col-spiel {
@@ -3798,7 +3800,7 @@ input[type="password"]:focus {
   }
 
   .pr-col-pair {
-    width: 24%;
+    width: 25.5%;
   }
 
   .pr-col-vs {
@@ -3806,43 +3808,44 @@ input[type="password"]:focus {
   }
 
   .pr-col-set {
-    width: 8.5%;
+    width: 8%;
   }
 
   .pr-col-tot {
-    width: 8.25%;
+    width: 7.5%;
   }
 
   .pr-sum td {
     font-weight: 700;
     background: var(--print-bg);
-    height: 34px;
+    height: 38px;
   }
 
   .pr-sum-label {
     text-align: right !important;
     padding-right: 12px !important;
+    font-size: 11.5px;
   }
 
   .pr-sum-balls {
     text-align: left !important;
-    padding: 4px 8px !important;
-    font-size: 9.5px;
+    padding: 6px 8px !important;
+    font-size: 10.5px;
   }
 
   .pr-balls-row {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    line-height: 1.35;
+    line-height: 1.4;
   }
 
   .pr-winner-row {
     display: flex;
     align-items: baseline;
     gap: 12px;
-    margin-top: 24px;
-    font-size: 11px;
+    margin-top: 26px;
+    font-size: 12px;
   }
 
   .pr-winner-label {
@@ -3851,10 +3854,10 @@ input[type="password"]:focus {
   }
 
   .pr-winner-line {
-    width: 52%;
+    width: 44%;
     border-bottom: 1.2px solid var(--print-line);
-    min-height: 16px;
-    font-size: 12px;
+    min-height: 18px;
+    font-size: 12.5px;
     font-weight: 700;
     padding-bottom: 2px;
   }
@@ -3862,8 +3865,8 @@ input[type="password"]:focus {
   .pr-sign-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-    margin-top: 32px;
+    gap: 24px;
+    margin-top: 36px;
   }
 
   .pr-sign-line {
@@ -3873,8 +3876,8 @@ input[type="password"]:focus {
 
   .pr-sign-label {
     font-weight: 700;
-    font-size: 9.5px;
-    margin-top: 4px;
+    font-size: 10px;
+    margin-top: 5px;
   }
 
   .pr-note-row {
@@ -3882,7 +3885,7 @@ input[type="password"]:focus {
     align-items: baseline;
     gap: 12px;
     margin-top: 24px;
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
 
   .pr-note-label {
@@ -3894,7 +3897,7 @@ input[type="password"]:focus {
     flex: 1;
     min-width: 0;
     border-bottom: 1px solid var(--print-line);
-    min-height: 16px;
+    min-height: 18px;
     padding-bottom: 2px;
   }
 
@@ -3902,7 +3905,7 @@ input[type="password"]:focus {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 9px;
+    font-size: 9.5px;
     color: var(--print-muted);
     padding-top: 12px;
   }
