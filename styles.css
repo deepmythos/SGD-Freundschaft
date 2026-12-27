@@ -2129,12 +2129,6 @@ textarea:focus {
   line-height: 1;
 }
 
-.round-meta {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--volt);
-}
-
 .courts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

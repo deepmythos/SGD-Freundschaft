@@ -909,7 +909,6 @@
         <div class="round-group">
           <div class="round-header">
             <span class="round-title">${t("roundLabel")} ${roundNo}</span>
-            <span class="round-meta">${courtFilter === "all" ? t("roundSimultaneous") : t("roundSingleCourt")}</span>
           </div>
           <div class="courts-grid ${courtFilter !== "all" ? "is-single-court" : ""}">
             ${cardsHtml}
