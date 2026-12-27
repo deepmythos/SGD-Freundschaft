@@ -1734,7 +1734,7 @@
         <div><div class="pr-sign-label">${escapeHtml(state.meta.teamA)}:</div><div class="pr-sign-line">${sigImg("teamA")}</div></div>
         <div><div class="pr-sign-label">${escapeHtml(state.meta.teamB)}:</div><div class="pr-sign-line">${sigImg("teamB")}</div></div>
       </div>
-      <div class="pr-note-box"><div class="pr-sign-label">${t("noteTitle")}:</div><div class="pr-note-line">${blank ? "" : escapeHtml(state.notes || "")}</div><div class="pr-note-line"></div></div>
+      <div class="pr-note-box"><div class="pr-sign-label">${t("noteTitle")}:</div><div class="pr-note-line">${blank ? "" : escapeHtml(state.notes || "")}</div></div>
     `;
   }
 
