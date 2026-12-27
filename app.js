@@ -85,6 +85,7 @@
       presetFriendly: "6 Spieler (2 Courts)",
       presetLiga: "4 Spieler (2 Courts)",
       allowSixLabel: "6 Spieler-Modus anzeigen",
+      showDuprLabel: "DUPR-Punkte anzeigen",
       teamALabel: "Mannschaft A",
       teamBLabel: "Mannschaft B",
       dateLabel: "Datum",
@@ -232,6 +233,7 @@
       presetFriendly: "6 VĐV (2 sân)",
       presetLiga: "4 VĐV (2 sân)",
       allowSixLabel: "Hiển thị chế độ 6 VĐV",
+      showDuprLabel: "Hiển thị điểm DUPR",
       teamALabel: "Đội A",
       teamBLabel: "Đội B",
       dateLabel: "Ngày",
@@ -360,6 +362,7 @@
       rev: 0,
       preset: "liga4",
       allowSixPlayers: false,
+      showDupr: true,
       meta: {
         teamA: "SG Dietzenbach",
         teamB: "Gastteam",
@@ -404,6 +407,7 @@
   let authRole = "viewer"; // "viewer" | "scorer" | "admin"
   let courtFilter = "all"; // "all" | "1" | "2"
   let activeView = "matches";
+  let statsSort = { key: "order", dir: "asc" }; // "order" | "player" | "dupr" | "games" | "sets" | "balls" | "diff"
   let adminDirty = false;
   let toastTimer = null;
   let undoPayload = null;
@@ -793,10 +797,12 @@
     const sum = computeTieSummary();
     $("heroNameA").textContent = state.meta.teamA || "Mannschaft A";
     $("heroNameB").textContent = state.meta.teamB || "Mannschaft B";
+    const showDupr = state.showDupr !== false;
+    document.body.classList.toggle("hide-dupr", !showDupr);
     const da = getTeamAvgDupr("a");
     const db = getTeamAvgDupr("b");
-    $("heroDuprA").textContent = da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
-    $("heroDuprB").textContent = db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
+    $("heroDuprA").textContent = showDupr && da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
+    $("heroDuprB").textContent = showDupr && db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
 
     $("heroMatchesA").textContent = String(sum.matchesA);
     $("heroMatchesB").textContent = String(sum.matchesB);
@@ -921,10 +927,11 @@
           }
         }
 
+        const showDupr = state.showDupr !== false;
         const statusCls = m.status === "final" ? "is-final" : m.status === "live" ? "is-live" : "";
         const statusText = m.status === "final" ? t("statusFinal") : m.status === "live" ? t("statusLive") : t("statusScheduled");
-        const metaA = [getPairCode("a", pair.a), duprA !== null ? `DUPR ${duprA.toFixed(2)}` : ""].filter(Boolean).join(" · ");
-        const metaB = [getPairCode("b", pair.b), duprB !== null ? `DUPR ${duprB.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+        const metaA = [getPairCode("a", pair.a), showDupr && duprA !== null ? `DUPR ${duprA.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+        const metaB = [getPairCode("b", pair.b), showDupr && duprB !== null ? `DUPR ${duprB.toFixed(2)}` : ""].filter(Boolean).join(" · ");
         const leadA = st.playedSets && st.setsA >= st.setsB;
         const leadB = st.playedSets && st.setsB >= st.setsA;
 
@@ -978,12 +985,18 @@
   function renderLineupView() {
     const isAdmin = authRole === "admin";
     const allowSix = Boolean(state.allowSixPlayers);
+    const showDupr = state.showDupr !== false;
     const sixBtn = $("presetSixBtn");
     if (sixBtn) sixBtn.hidden = !allowSix;
     const allowSixChk = $("inputAllowSixPlayers");
     if (allowSixChk) {
       allowSixChk.checked = allowSix;
       allowSixChk.disabled = !isAdmin;
+    }
+    const showDuprChk = $("inputShowDupr");
+    if (showDuprChk) {
+      showDuprChk.checked = showDupr;
+      showDuprChk.disabled = !isAdmin;
     }
     if (!allowSix && state.preset === "freundschaft6") {
       state.preset = "liga4";
@@ -1033,7 +1046,7 @@
             <td><span class="${side === "a" ? "cell-team-a" : "cell-team-b"}">${prefix}${i + 1}</span></td>
             <td class="num">${escapeHtml(p.pos || "–")}</td>
             <td><strong>${escapeHtml(p.name || `${t("playerFallback")} ${i + 1}`)}</strong></td>
-            <td class="num">${p.dupr ? escapeHtml(p.dupr) : "–"}</td>
+            ${showDupr ? `<td class="num">${p.dupr ? escapeHtml(p.dupr) : "–"}</td>` : ""}
           </tr>
         `;
       }).join("");
@@ -1041,7 +1054,7 @@
         <div class="panel">
           <div class="panel-head">
             <h2 class="panel-title">${escapeHtml(teamName)}</h2>
-            ${avg !== null ? `<span class="panel-sub tabular">Ø DUPR ${avg.toFixed(2)}</span>` : ""}
+            ${showDupr && avg !== null ? `<span class="panel-sub tabular">Ø DUPR ${avg.toFixed(2)}</span>` : ""}
           </div>
           <div class="table-wrap">
             <table class="data-table tabular" style="min-width:0">
@@ -1050,7 +1063,7 @@
                   <th>#</th>
                   <th class="num">Pos.</th>
                   <th>${t("colPlayer")}</th>
-                  <th class="num">DUPR</th>
+                  ${showDupr ? `<th class="num">DUPR</th>` : ""}
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
@@ -1120,9 +1133,9 @@
             <tr>
               <td class="num tabular pp-round">R${p.round}</td>
               <td class="num tabular pp-court">Court ${p.court}</td>
-              <td class="pp-side pp-side-a" data-side="A"><strong>${escapeHtml(getPairDisplay("a", p.a))}</strong> <span class="pp-meta">(${getPairCode("a", p.a)}${dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</span></td>
+              <td class="pp-side pp-side-a" data-side="A"><strong>${escapeHtml(getPairDisplay("a", p.a))}</strong> <span class="pp-meta">(${getPairCode("a", p.a)}${showDupr && dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</span></td>
               <td class="num pp-vs">:</td>
-              <td class="pp-side pp-side-b" data-side="B"><strong>${escapeHtml(getPairDisplay("b", p.b))}</strong> <span class="pp-meta">(${getPairCode("b", p.b)}${dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</span></td>
+              <td class="pp-side pp-side-b" data-side="B"><strong>${escapeHtml(getPairDisplay("b", p.b))}</strong> <span class="pp-meta">(${getPairCode("b", p.b)}${showDupr && dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</span></td>
             </tr>
           `;
         }).join("")}
@@ -1172,53 +1185,124 @@
             return !s || s.a === null || s.b === null ? "–" : `${s.a}:${s.b}`;
           };
           return `
-            <tr>
-              <td class="num">${m.id}</td>
-              <td class="num">R${pair.round}·C${pair.court}</td>
-              <td class="col-pair ${st.winner === "a" ? "cell-team-a" : ""}">${escapeHtml(getPairDisplay("a", pair.a))}</td>
-              <td class="col-pair ${st.winner === "b" ? "cell-team-b" : ""}">${escapeHtml(getPairDisplay("b", pair.b))}</td>
-              <td class="num">${fmtSet(0)}</td>
-              ${maxSets > 1 ? `<td class="num">${fmtSet(1)}</td><td class="num">${fmtSet(2)}</td>` : ""}
-              <td class="num">${st.playedSets ? `${st.setsA}:${st.setsB}` : "–"}</td>
-              <td class="num">${m.status === "final" ? `${gameA}:${gameB}` : "–"}</td>
+            <tr class="${st.playedSets ? "has-score" : "is-empty"}">
+              <td class="num pt-id">#${m.id}</td>
+              <td class="num pt-rc">R${pair.round}·C${pair.court}</td>
+              <td class="col-pair pt-pair pt-pair-a ${st.winner === "a" ? "cell-team-a" : ""}" data-side="A">${escapeHtml(getPairDisplay("a", pair.a))}</td>
+              <td class="col-pair pt-pair pt-pair-b ${st.winner === "b" ? "cell-team-b" : ""}" data-side="B">${escapeHtml(getPairDisplay("b", pair.b))}</td>
+              <td class="num pt-set ${fmtSet(0) === "–" ? "is-empty" : ""}" data-label="S1">${fmtSet(0)}</td>
+              ${maxSets > 1 ? `<td class="num pt-set ${fmtSet(1) === "–" ? "is-empty" : ""}" data-label="S2">${fmtSet(1)}</td><td class="num pt-set ${fmtSet(2) === "–" ? "is-empty" : ""}" data-label="S3">${fmtSet(2)}</td>` : ""}
+              <td class="num pt-sets ${!st.playedSets ? "is-empty" : ""}" data-label="${t("colSets")}">${st.playedSets ? `${st.setsA}:${st.setsB}` : "–"}</td>
+              <td class="num pt-games ${m.status !== "final" ? "is-empty" : ""}" data-label="${t("colGames")}">${m.status === "final" ? `${gameA}:${gameB}` : "–"}</td>
             </tr>
           `;
         }).join("")}
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="4">${t("colSum")} (${t("printBallsLabel")})</td>
-          <td class="num" colspan="${maxSets}">${sum.ballsA} : ${sum.ballsB}</td>
-          <td class="num">${sum.setsA} : ${sum.setsB}</td>
-          <td class="num">${sum.matchesA} : ${sum.matchesB}</td>
+          <td colspan="4" class="pt-sum-label">${t("colSum")}</td>
+          <td class="num pt-sum-val" colspan="${maxSets}" data-label="${t("printBallsLabel")}">${sum.ballsA} : ${sum.ballsB}</td>
+          <td class="num pt-sum-val" data-label="${t("colSets")}">${sum.setsA} : ${sum.setsB}</td>
+          <td class="num pt-sum-val" data-label="${t("colGames")}">${sum.matchesA} : ${sum.matchesB}</td>
         </tr>
       </tfoot>
     `;
 
-    const stats = computePlayerStats();
+    const showDupr = state.showDupr !== false;
+    if (!showDupr && statsSort.key === "dupr") {
+      statsSort = { key: "order", dir: "asc" };
+    }
+    const rawStats = computePlayerStats().map((p, idx) => ({ ...p, _idx: idx }));
+    const mult = statsSort.dir === "asc" ? 1 : -1;
+    const stats = [...rawStats].sort((a, b) => {
+      const diffA = a.ballsFor - a.ballsAgainst;
+      const diffB = b.ballsFor - b.ballsAgainst;
+      const setDiffA = a.setsWon - a.setsLost;
+      const setDiffB = b.setsWon - b.setsLost;
+      switch (statsSort.key) {
+        case "player":
+          return mult * a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || (a._idx - b._idx);
+        case "dupr": {
+          const da = a.dupr ? Number(a.dupr) : -1;
+          const db = b.dupr ? Number(b.dupr) : -1;
+          if (da === db) return a._idx - b._idx;
+          if (da < 0) return 1;
+          if (db < 0) return -1;
+          return mult * (da - db);
+        }
+        case "games":
+          return mult * (a.won - b.won || (a.played ? a.won / a.played : 0) - (b.played ? b.won / b.played : 0) || setDiffA - setDiffB || diffA - diffB) || (a._idx - b._idx);
+        case "sets":
+          return mult * (setDiffA - setDiffB || a.setsWon - b.setsWon || diffA - diffB) || (a._idx - b._idx);
+        case "balls":
+          return mult * (a.ballsFor - b.ballsFor || diffA - diffB) || (a._idx - b._idx);
+        case "diff":
+          return mult * (diffA - diffB || a.won - b.won || a.ballsFor - b.ballsFor) || (a._idx - b._idx);
+        default:
+          return a._idx - b._idx;
+      }
+    });
+
+    const sortIcon = (key) => {
+      const active = statsSort.key === key;
+      const cls = active ? `sort-ind is-${statsSort.dir}` : "sort-ind";
+      return `<span class="${cls}" aria-hidden="true"></span>`;
+    };
+    const ariaSort = (key) => statsSort.key === key ? (statsSort.dir === "asc" ? "ascending" : "descending") : "none";
+
     $("playerStatsTable").innerHTML = `
       <thead>
         <tr>
-          <th>${t("colNo")}</th>
-          <th>${t("colPlayer")}</th>
-          <th>${t("colTeam")}</th>
-          <th class="num">DUPR</th>
-          <th class="num">${t("colGames")}</th>
-          <th class="num">${t("colSets")}</th>
-          <th class="num">${t("printBallsLabel")}</th>
-          <th class="num">${t("colDiff")}</th>
+          <th class="ps-col-player" aria-sort="${ariaSort(statsSort.key === "dupr" ? "dupr" : "player")}">
+            <div class="ps-head-stack">
+              <button type="button" class="sort-btn ${statsSort.key === "player" ? "is-active" : ""}" data-stats-sort="player">
+                <span>${t("colPlayer")}</span>${sortIcon("player")}
+              </button>
+              ${showDupr ? `
+              <button type="button" class="sort-btn sort-sub-btn ${statsSort.key === "dupr" ? "is-active" : ""}" data-stats-sort="dupr">
+                <span>DUPR</span>${sortIcon("dupr")}
+              </button>` : ""}
+            </div>
+          </th>
+          <th class="num" aria-sort="${ariaSort("games")}">
+            <button type="button" class="sort-btn is-num ${statsSort.key === "games" ? "is-active" : ""}" data-stats-sort="games">
+              <span>${t("colGames")}</span>${sortIcon("games")}
+            </button>
+          </th>
+          <th class="num" aria-sort="${ariaSort("sets")}">
+            <button type="button" class="sort-btn is-num ${statsSort.key === "sets" ? "is-active" : ""}" data-stats-sort="sets">
+              <span>${t("colSets")}</span>${sortIcon("sets")}
+            </button>
+          </th>
+          <th class="num" aria-sort="${ariaSort("balls")}">
+            <button type="button" class="sort-btn is-num ${statsSort.key === "balls" ? "is-active" : ""}" data-stats-sort="balls">
+              <span>${t("printBallsLabel")}</span>${sortIcon("balls")}
+            </button>
+          </th>
+          <th class="num" aria-sort="${ariaSort("diff")}">
+            <button type="button" class="sort-btn is-num ${statsSort.key === "diff" ? "is-active" : ""}" data-stats-sort="diff">
+              <span>${t("colDiff")}</span>${sortIcon("diff")}
+            </button>
+          </th>
         </tr>
       </thead>
       <tbody>
         ${stats.map((p) => {
           const diff = p.ballsFor - p.ballsAgainst;
+          const metaBits = [escapeHtml(p.team)];
+          if (showDupr && p.dupr) metaBits.push(`DUPR ${escapeHtml(p.dupr)}`);
           return `
             <tr>
-              <td><span class="${p.side === "a" ? "cell-team-a" : "cell-team-b"}">${p.code}</span></td>
-              <td>${escapeHtml(p.name)}</td>
-              <td>${escapeHtml(p.team)}</td>
-              <td class="num">${p.dupr ? escapeHtml(p.dupr) : "–"}</td>
-              <td class="num">${p.won} / ${p.played}</td>
+              <td class="ps-col-player">
+                <div class="ps-player-cell">
+                  <span class="ps-code ${p.side === "a" ? "is-a" : "is-b"}">${p.code}</span>
+                  <div class="ps-player-info">
+                    <span class="ps-name">${escapeHtml(p.name)}</span>
+                    <span class="ps-meta tabular">${metaBits.join(" · ")}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="num">${p.won}/${p.played}</td>
               <td class="num">${p.setsWon}:${p.setsLost}</td>
               <td class="num">${p.ballsFor}:${p.ballsAgainst}</td>
               <td class="num ${diff > 0 ? "cell-win" : ""}">${diff > 0 ? `+${diff}` : diff}</td>
@@ -1330,6 +1414,7 @@
       body: JSON.stringify({
         preset: state.preset,
         allowSixPlayers: Boolean(state.allowSixPlayers),
+        showDupr: state.showDupr !== false,
         meta: state.meta,
         rules: state.rules,
         playersA: state.playersA,
@@ -1803,6 +1888,27 @@
       if (!state.allowSixPlayers) state.preset = "liga4";
       adminDirty = true;
       renderAll();
+    });
+
+    // Admin toggle to show/hide DUPR ratings
+    $("inputShowDupr").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      state.showDupr = e.target.checked;
+      adminDirty = true;
+      renderAll();
+    });
+
+    // Sortable Spielerbilanz table headers
+    $("playerStatsTable").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-stats-sort]");
+      if (!btn) return;
+      const key = btn.dataset.statsSort;
+      if (statsSort.key === key) {
+        statsSort.dir = statsSort.dir === "asc" ? "desc" : "asc";
+      } else {
+        statsSort = { key, dir: key === "player" ? "asc" : "desc" };
+      }
+      renderProtocolView();
     });
 
     // Admin meta & rules edits

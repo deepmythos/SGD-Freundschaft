@@ -42,6 +42,7 @@ export function createDefaultState() {
     updatedAt: new Date().toISOString(),
     preset: "liga4",
     allowSixPlayers: false,
+    showDupr: true,
     meta: {
       teamA: "SG Dietzenbach",
       teamB: "Gastteam",
@@ -119,6 +120,8 @@ function hydrateState(parsed) {
   return {
     ...base,
     ...parsed,
+    allowSixPlayers: Boolean(parsed.allowSixPlayers),
+    showDupr: parsed.showDupr !== false,
     meta: { ...base.meta, ...(parsed.meta || {}) },
     rules: { ...base.rules, ...(parsed.rules || {}) },
     playersA: sanitizePlayers(parsed.playersA, base.playersA),

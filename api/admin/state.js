@@ -64,6 +64,7 @@ export default async function handler(req, res) {
     }
 
     const nextAllowSix = body.allowSixPlayers !== undefined ? Boolean(body.allowSixPlayers) : Boolean(current.allowSixPlayers);
+    const nextShowDupr = body.showDupr !== undefined ? Boolean(body.showDupr) : current.showDupr !== false;
     const rawPreset = body.preset === "freundschaft6" ? "freundschaft6" : body.preset === "liga4" ? "liga4" : current.preset;
     const nextPreset = nextAllowSix ? rawPreset : "liga4";
     const nextMeta = body.meta && typeof body.meta === "object"
@@ -93,6 +94,7 @@ export default async function handler(req, res) {
       ...current,
       preset: nextPreset,
       allowSixPlayers: nextAllowSix,
+      showDupr: nextShowDupr,
       meta: nextMeta,
       rules: nextRules,
       playersA: body.playersA ? sanitizePlayers(body.playersA, current.playersA) : current.playersA,
