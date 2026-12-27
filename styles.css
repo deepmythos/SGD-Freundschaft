@@ -822,33 +822,12 @@ textarea:disabled {
   color: var(--ink-muted);
 }
 
-.sb-progress-wrap {
-  margin: 20px 0 16px;
-}
-
-.sb-progress-track {
-  height: 8px;
-  width: 100%;
-  background: var(--surface-container);
-  border-radius: var(--r-tag);
-  overflow: hidden;
-}
-
-.sb-progress-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--volt);
-  border-radius: var(--r-tag);
-  transform-origin: left center;
-  transform: scaleX(0);
-  transition: transform var(--t-med) var(--ease);
-}
-
 .sb-winner-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-top: 20px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }

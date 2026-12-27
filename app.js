@@ -815,8 +815,6 @@
       stateTag.textContent = t("stateOpen");
     }
 
-    $("heroProgressFill").style.transform = `scaleX(${Math.min(1, sum.completed / 6)})`;
-
     const winEl = $("statWinner");
     winEl.classList.remove("is-team-a", "is-team-b");
     if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) {
