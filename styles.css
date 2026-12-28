@@ -348,14 +348,11 @@ textarea:disabled {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  text-decoration: none;
-  color: inherit;
   min-width: 0;
   flex-shrink: 0;
-  border-radius: var(--r-xs);
 }
 
-.brand-mark {
+.brand-mark-btn {
   width: 40px;
   height: 40px;
   padding: 2px;
@@ -367,9 +364,24 @@ textarea:disabled {
   justify-content: center;
   overflow: hidden;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease);
 }
 
-[data-theme="dark"] .brand-mark {
+.brand-mark-btn:hover {
+  transform: scale(1.06);
+}
+
+.brand-mark-btn:active {
+  transform: scale(0.96);
+}
+
+.brand-mark-btn:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .brand-mark-btn {
   background: var(--on-ink-slab);
 }
 
@@ -385,6 +397,9 @@ textarea:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--r-xs);
 }
 
 .brand-title {
@@ -4543,5 +4558,165 @@ input[type="password"]:focus {
     display: block;
     width: 100%;
     padding: 8px 12px !important;
+  }
+}
+
+/* Update Available Banner (Optic Volt flat slab) */
+.update-banner {
+  background: var(--volt);
+  color: var(--on-volt);
+  border-bottom: 1px solid var(--line-slab);
+}
+
+.update-banner[hidden] {
+  display: none !important;
+}
+
+.update-banner-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.update-banner-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.update-banner-msg .icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.update-version-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--r-tag);
+  background: var(--ink-slab);
+  color: var(--volt);
+  white-space: nowrap;
+}
+
+.update-version-tag:empty {
+  display: none;
+}
+
+.update-now-btn {
+  border: 0;
+  background: var(--ink-slab);
+  color: var(--on-ink-slab);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: var(--r-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.update-now-btn:hover {
+  opacity: 0.9;
+}
+
+/* Share / QR Modal */
+.share-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.share-qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.qr-frame {
+  width: 216px;
+  height: 216px;
+  padding: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--line-slab);
+  border-radius: var(--r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.share-url-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--canvas);
+}
+
+.share-url-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.share-version-val {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@media (max-width: 768px) {
+  .update-banner-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .update-banner-msg {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .update-now-btn {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .brand-mark-btn {
+    width: 36px;
+    height: 36px;
   }
 }

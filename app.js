@@ -163,7 +163,15 @@
       colPlayer: "Spieler",
       colDiff: "Diff.",
       printBallsLabel: "Bälle",
-      dupPairToast: "Ein Spieler kann nicht zweimal im selben Doppel stehen."
+      dupPairToast: "Ein Spieler kann nicht zweimal im selben Doppel stehen.",
+      shareTitle: "App teilen",
+      copyLinkBtn: "Kopieren",
+      linkCopiedToast: "Link kopiert",
+      copyFailedToast: "Kopieren fehlgeschlagen",
+      versionLabel: "Version",
+      updateAvailable: "Neue Version verfügbar",
+      updateBtn: "Aktualisieren",
+      qrLogoAria: "QR-Code und App-Version anzeigen"
     },
     vi: {
       tabMatches: "Trận đấu",
@@ -300,7 +308,15 @@
       colPlayer: "VĐV",
       colDiff: "Hiệu",
       printBallsLabel: "Bälle",
-      dupPairToast: "Một VĐV không thể đứng 2 lần trong cùng một cặp."
+      dupPairToast: "Một VĐV không thể đứng 2 lần trong cùng một cặp.",
+      shareTitle: "Chia sẻ ứng dụng",
+      copyLinkBtn: "Sao chép",
+      linkCopiedToast: "Đã sao chép đường dẫn",
+      copyFailedToast: "Không sao chép được",
+      versionLabel: "Phiên bản",
+      updateAvailable: "Đã có phiên bản mới",
+      updateBtn: "Cập nhật",
+      qrLogoAria: "Xem mã QR và phiên bản ứng dụng"
     }
   };
 
@@ -865,10 +881,122 @@
     return { ok: res.ok, status: res.status, data };
   }
 
+  const APP_VERSION_FALLBACK = "1.1.0";
+  const VIEW_TO_HASH = { matches: "#spiele", lineup: "#aufstellung", protocol: "#ergebnisse" };
+  const HASH_TO_VIEW = {
+    "#spiele": "matches",
+    "#aufstellung": "lineup",
+    "#ergebnisse": "protocol",
+    "#matches": "matches",
+    "#lineup": "lineup",
+    "#protocol": "protocol"
+  };
+
+  let loadedVersion = { app: APP_VERSION_FALLBACK, buildId: null, shortSha: "" };
+
+  function readViewFromHash() {
+    const h = String(window.location.hash || "").toLowerCase();
+    return HASH_TO_VIEW[h] || "matches";
+  }
+
+  function formatVersionLabel(v) {
+    const ver = v?.app || APP_VERSION_FALLBACK;
+    const sha = v?.shortSha ? ` · ${v.shortSha}` : "";
+    return `v${ver}${sha}`;
+  }
+
+  function checkAppVersion(incomingVersion) {
+    if (!incomingVersion || !incomingVersion.buildId) return;
+    if (!loadedVersion.buildId) {
+      loadedVersion = { ...loadedVersion, ...incomingVersion };
+      if ($("shareVersionText")) $("shareVersionText").textContent = formatVersionLabel(loadedVersion);
+      return;
+    }
+    if (incomingVersion.buildId !== loadedVersion.buildId) {
+      const banner = $("updateBanner");
+      const tag = $("updateVersionTag");
+      if (tag) tag.textContent = formatVersionLabel(incomingVersion);
+      if (banner) banner.hidden = false;
+    }
+  }
+
+  function getAppShareUrl() {
+    return window.location.origin;
+  }
+
+  function renderShareQr() {
+    const box = $("shareQrBox");
+    const urlText = $("shareUrlText");
+    const verText = $("shareVersionText");
+    const url = getAppShareUrl();
+    if (urlText) urlText.textContent = url;
+    if (verText) verText.textContent = formatVersionLabel(loadedVersion);
+    if (!box) return;
+    if (typeof window.qrcode === "function") {
+      try {
+        const qr = window.qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+        let svg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        svg = svg.replace(/fill="black"/g, 'fill="#062147"').replace(/fill="white"/g, 'fill="#FFFFFF"');
+        box.innerHTML = svg;
+        return;
+      } catch {
+        /* fallback below */
+      }
+    }
+    box.textContent = url;
+  }
+
+  function openShareModal() {
+    renderShareQr();
+    const modal = $("shareModal");
+    if (!modal) return;
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeShareModal() {
+    const modal = $("shareModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
+  async function copyAppUrl() {
+    const url = getAppShareUrl();
+    let copied = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    showToast(copied ? t("linkCopiedToast") : t("copyFailedToast"));
+  }
+
   async function refreshSessionAndState(silent = false) {
     const prevRev = state.rev;
     const [authRes, stateRes] = await Promise.all([apiFetch("/api/auth"), apiFetch("/api/state")]);
     if (authRes.ok && authRes.data.role) authRole = authRes.data.role;
+    if (stateRes.ok && stateRes.data.version) checkAppVersion(stateRes.data.version);
     if (stateRes.ok && stateRes.data.state) {
       const incoming = stateRes.data.state;
       const shouldSkip = adminDirty && activeView === "lineup" && authRole === "admin";
@@ -1795,8 +1923,16 @@
     renderPrintSheet();
   }
 
-  function setView(viewName) {
+  function setView(viewName, opts = {}) {
+    const { updateHash = true, scrollTop = true } = opts;
+    if (!VIEW_TO_HASH[viewName]) viewName = "matches";
     activeView = viewName;
+    if (updateHash) {
+      const nextHash = VIEW_TO_HASH[viewName];
+      if (window.location.hash.toLowerCase() !== nextHash) {
+        window.history.pushState(null, "", nextHash);
+      }
+    }
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
     document.querySelectorAll(".nav-pill[data-view], .mobile-tab[data-view]").forEach((btn) => {
       const isActive = btn.dataset.view === viewName;
@@ -1809,7 +1945,7 @@
     if (viewName === "protocol") renderProtocolView();
     else if (viewName === "lineup") renderLineupView();
     else { renderScoreboard(); renderMatchesList(); }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function showToast(msg, allowUndo = false) {
@@ -2157,7 +2293,16 @@
   }
 
   function bindEvents() {
-    $("brandLink").addEventListener("click", (e) => { e.preventDefault(); setView("matches"); });
+    $("brandLogoBtn").addEventListener("click", (e) => { e.stopPropagation(); openShareModal(); });
+    $("brandTextLink").addEventListener("click", (e) => { e.preventDefault(); setView("matches"); });
+    $("closeShareModalBtn").addEventListener("click", closeShareModal);
+    $("copyAppUrlBtn").addEventListener("click", copyAppUrl);
+    $("shareModal").addEventListener("click", (e) => { if (e.target === $("shareModal")) closeShareModal(); });
+    $("updateNowBtn").addEventListener("click", () => { window.location.reload(); });
+    window.addEventListener("hashchange", () => {
+      const next = readViewFromHash();
+      if (next !== activeView) setView(next, { updateHash: false });
+    });
     document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.view)));
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -2622,12 +2767,15 @@
       if (e.key === "Escape") {
         if ($("scoreModal").classList.contains("open")) closeScoreModal();
         if ($("authModal").classList.contains("open")) closeAuthModal();
+        if ($("shareModal").classList.contains("open")) closeShareModal();
       }
     });
     window.addEventListener("resize", () => refreshAllSegThumbs(true));
   }
 
+  activeView = readViewFromHash();
   renderAll();
+  setView(activeView, { updateHash: false, scrollTop: false });
   bindEvents();
   refreshSessionAndState(false).then(() => requestAnimationFrame(() => refreshAllSegThumbs(true)));
   pollTimer = setInterval(() => { if (!document.hidden) refreshSessionAndState(true); }, POLL_MS);

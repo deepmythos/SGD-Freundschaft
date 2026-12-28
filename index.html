@@ -15,15 +15,15 @@
     <!-- TOP HEADER -->
     <header class="app-header">
       <div class="header-inner">
-        <a href="#spiele" class="brand" id="brandLink" aria-label="SG Dietzenbach Pickleball">
-          <span class="brand-mark">
+        <div class="brand">
+          <button type="button" class="brand-mark-btn" id="brandLogoBtn" aria-label="QR-Code und App-Version anzeigen" title="QR-Code & Version">
             <img src="assets/sgd-pickleball-logo.webp" alt="SG Dietzenbach Pickleball Logo" class="brand-logo" />
-          </span>
-          <span class="brand-text">
+          </button>
+          <a href="#spiele" class="brand-text" id="brandTextLink" aria-label="SG Dietzenbach Pickleball">
             <span class="brand-title">SG Dietzenbach</span>
             <span class="brand-sub">FREUNDSCHAFTSSPIEL</span>
-          </span>
-        </a>
+          </a>
+        </div>
 
         <nav class="desktop-nav" aria-label="Hauptnavigation">
           <button type="button" class="nav-pill active" data-view="matches" aria-current="page">
@@ -54,6 +54,17 @@
             <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
             <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
+        </div>
+      </div>
+      <!-- UPDATE AVAILABLE BANNER (shown automatically when a new deploy is detected) -->
+      <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
+        <div class="update-banner-inner">
+          <div class="update-banner-msg">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span data-i18n="updateAvailable">Neue Version verfügbar</span>
+            <span class="update-version-tag tabular" id="updateVersionTag"></span>
+          </div>
+          <button type="button" class="update-now-btn" id="updateNowBtn" data-i18n="updateBtn">Aktualisieren</button>
         </div>
       </div>
       <!-- MOBILE STICKY LIVE COURT STRIP (dynamic courts across active group(s)) -->
@@ -587,6 +598,34 @@
     </div>
   </div>
 
+  <!-- APP SHARE / QR MODAL -->
+  <div class="sheet-backdrop" id="shareModal" aria-hidden="true">
+    <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 class="sheet-title" id="shareModalTitle" data-i18n="shareTitle">App teilen</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeShareModalBtn" aria-label="Schließen">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body share-modal-body">
+        <div class="share-qr-wrap">
+          <div class="qr-frame" id="shareQrBox" aria-label="QR-Code zur App"></div>
+        </div>
+        <div class="share-url-row">
+          <span class="share-url-text tabular" id="shareUrlText"></span>
+          <button type="button" class="btn btn-primary btn-sm" id="copyAppUrlBtn" data-i18n="copyLinkBtn">Kopieren</button>
+        </div>
+        <div class="share-version-row">
+          <span data-i18n="versionLabel">Version</span>
+          <span class="share-version-val tabular" id="shareVersionText">v1.1.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
     <span class="toast-msg" id="toastMsg"></span>
@@ -596,6 +635,7 @@
   <!-- DEDICATED A4 PORTRAIT PRINT SHEET (1 page per group) -->
   <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
 
+  <script src="assets/qrcode.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import stateHandler from "./api/state.js";
 import scoreHandler from "./api/score.js";
 import protocolHandler from "./api/protocol.js";
 import adminStateHandler from "./api/admin/state.js";
+import versionHandler from "./api/version.js";
 
 const ROOT = process.cwd();
 
@@ -52,7 +53,8 @@ const API_ROUTES = {
   "/api/state": stateHandler,
   "/api/score": scoreHandler,
   "/api/protocol": protocolHandler,
-  "/api/admin/state": adminStateHandler
+  "/api/admin/state": adminStateHandler,
+  "/api/version": versionHandler
 };
 
 const server = http.createServer(async (req, res) => {
