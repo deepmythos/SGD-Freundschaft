@@ -867,13 +867,13 @@ textarea:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .sb-team {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -911,15 +911,15 @@ textarea:disabled {
 
 .sb-team-name {
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: clamp(22px, 2.3vw, 32px);
   font-weight: 800;
-  line-height: 1.04;
+  line-height: 1.06;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .sb-score-center {
