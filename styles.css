@@ -4694,9 +4694,26 @@ input[type="password"]:focus {
   color: var(--ink-secondary);
 }
 
-.share-version-val {
+.share-version-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: var(--r-tag);
+  font: inherit;
   font-weight: 700;
   color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.share-version-btn:hover {
+  background: var(--mint-slab);
+}
+
+.share-version-btn:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 @media (max-width: 768px) {

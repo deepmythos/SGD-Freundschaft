@@ -893,29 +893,37 @@
   };
 
   let loadedVersion = { app: APP_VERSION_FALLBACK, buildId: null, shortSha: "" };
+  let showCommitSha = false;
 
   function readViewFromHash() {
     const h = String(window.location.hash || "").toLowerCase();
     return HASH_TO_VIEW[h] || "matches";
   }
 
-  function formatVersionLabel(v) {
+  function formatVersionLabel(v, includeSha = false) {
     const ver = v?.app || APP_VERSION_FALLBACK;
-    const sha = v?.shortSha ? ` · ${v.shortSha}` : "";
+    const sha = includeSha && v?.shortSha ? ` · ${v.shortSha}` : "";
     return `v${ver}${sha}`;
+  }
+
+  function updateShareVersionText() {
+    const el = $("shareVersionText");
+    if (!el) return;
+    el.textContent = formatVersionLabel(loadedVersion, showCommitSha);
+    el.setAttribute("aria-expanded", showCommitSha ? "true" : "false");
   }
 
   function checkAppVersion(incomingVersion) {
     if (!incomingVersion || !incomingVersion.buildId) return;
     if (!loadedVersion.buildId) {
       loadedVersion = { ...loadedVersion, ...incomingVersion };
-      if ($("shareVersionText")) $("shareVersionText").textContent = formatVersionLabel(loadedVersion);
+      updateShareVersionText();
       return;
     }
     if (incomingVersion.buildId !== loadedVersion.buildId) {
       const banner = $("updateBanner");
       const tag = $("updateVersionTag");
-      if (tag) tag.textContent = formatVersionLabel(incomingVersion);
+      if (tag) tag.textContent = formatVersionLabel(incomingVersion, false);
       if (banner) banner.hidden = false;
     }
   }
@@ -927,10 +935,9 @@
   function renderShareQr() {
     const box = $("shareQrBox");
     const urlText = $("shareUrlText");
-    const verText = $("shareVersionText");
     const url = getAppShareUrl();
     if (urlText) urlText.textContent = url;
-    if (verText) verText.textContent = formatVersionLabel(loadedVersion);
+    updateShareVersionText();
     if (!box) return;
     if (typeof window.qrcode === "function") {
       try {
@@ -949,6 +956,7 @@
   }
 
   function openShareModal() {
+    showCommitSha = false;
     renderShareQr();
     const modal = $("shareModal");
     if (!modal) return;
@@ -2296,6 +2304,11 @@
     $("brandLogoBtn").addEventListener("click", (e) => { e.stopPropagation(); openShareModal(); });
     $("brandTextLink").addEventListener("click", (e) => { e.preventDefault(); setView("matches"); });
     $("closeShareModalBtn").addEventListener("click", closeShareModal);
+    $("shareVersionText").addEventListener("click", () => {
+      if (!loadedVersion.shortSha) return;
+      showCommitSha = !showCommitSha;
+      updateShareVersionText();
+    });
     $("copyAppUrlBtn").addEventListener("click", copyAppUrl);
     $("shareModal").addEventListener("click", (e) => { if (e.target === $("shareModal")) closeShareModal(); });
     $("updateNowBtn").addEventListener("click", () => { window.location.reload(); });
