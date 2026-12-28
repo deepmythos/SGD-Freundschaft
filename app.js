@@ -1166,8 +1166,27 @@
       `;
     }
 
-    // ADMIN ROSTER EDITOR (with Active checkbox & Move-to-other-group button)
+    // ADMIN ROSTER EDITOR (Aktiv shown only in Flexibel/custom mode; →B move shown only when >=2 groups)
     const otherGroup = groups.find((gr) => gr.id !== g.id) || null;
+    const showActCol = isCustom;
+    const showMoveCol = isAdmin && Boolean(otherGroup);
+    const hasExtraCol = showActCol || showMoveCol;
+    const extraLabel = showActCol ? t("colAct") : "";
+
+    const syncRosterHead = (headId) => {
+      const h = $(headId);
+      if (!h) return;
+      h.classList.toggle("is-compact", !hasExtraCol);
+      h.classList.toggle("is-move-only", !showActCol && showMoveCol);
+      const actSpan = h.querySelector("[data-i18n='colAct']");
+      if (actSpan) {
+        actSpan.hidden = !hasExtraCol;
+        actSpan.textContent = extraLabel;
+      }
+    };
+    syncRosterHead("rosterHeadA");
+    syncRosterHead("rosterHeadB");
+
     const buildRoster = (side, container) => {
       const count = getPlayerCount(g, side);
       const list = side === "a" ? g.playersA : g.playersB;
@@ -1175,19 +1194,23 @@
       const dis = isAdmin ? "" : "disabled";
       container.innerHTML = Array.from({ length: count }, (_, i) => {
         const p = list[i] || { slot: i + 1, pos: String(i + 1), name: "", dupr: "", active: true };
-        const moveBtn = isAdmin && otherGroup
+        const actChk = showActCol
+          ? `<input type="checkbox" class="roster-act-chk" ${dis} ${p.active !== false ? "checked" : ""} data-player-active-side="${side}" data-player-active-idx="${i}" aria-label="${prefix}${i + 1} Aktiv" title="Aktiv" />`
+          : "";
+        const moveBtn = showMoveCol
           ? `<button type="button" class="roster-move-btn" title="→ ${escapeHtml(otherGroup.name)}" data-move-side="${side}" data-move-idx="${i}">→${getGroupShortTag(otherGroup)}</button>`
           : "";
+        const rowCls = ["roster-row", `is-${side}`];
+        if (showActCol && p.active === false) rowCls.push("is-paused");
+        if (!hasExtraCol) rowCls.push("is-compact");
+        else if (!showActCol && showMoveCol) rowCls.push("is-move-only");
         return `
-          <div class="roster-row is-${side} ${p.active === false ? "is-paused" : ""}">
+          <div class="${rowCls.join(" ")}">
             <span class="roster-code tabular">${prefix}${i + 1}</span>
             <input type="text" class="roster-pos tabular" ${dis} data-player-side="${side}" data-player-idx="${i}" data-player-field="pos" value="${escapeHtml(p.pos)}" placeholder="Pos." maxlength="6" aria-label="${prefix}${i + 1} Position" />
             <input type="text" ${dis} data-player-side="${side}" data-player-idx="${i}" data-player-field="name" value="${escapeHtml(p.name)}" placeholder="${t("playerFallback")} ${i + 1}" maxlength="40" aria-label="${prefix}${i + 1} Name" />
             <input type="text" class="roster-dupr tabular" ${dis} inputmode="decimal" data-player-side="${side}" data-player-idx="${i}" data-player-field="dupr" value="${escapeHtml(p.dupr)}" placeholder="3.50" maxlength="5" aria-label="${prefix}${i + 1} DUPR" />
-            <div class="roster-act-cell">
-              <input type="checkbox" class="roster-act-chk" ${dis} ${p.active !== false ? "checked" : ""} data-player-active-side="${side}" data-player-active-idx="${i}" aria-label="${prefix}${i + 1} Aktiv" title="Aktiv" />
-              ${moveBtn}
-            </div>
+            ${hasExtraCol ? `<div class="roster-act-cell">${actChk}${moveBtn}</div>` : ""}
           </div>
         `;
       }).join("");

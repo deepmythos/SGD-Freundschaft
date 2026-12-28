@@ -4129,6 +4129,16 @@ input[type="password"]:focus {
   grid-template-columns: 36px 48px minmax(0, 1fr) 64px 68px;
 }
 
+.roster-col-head.is-compact,
+.roster-row.is-compact {
+  grid-template-columns: 36px 48px minmax(0, 1fr) 68px;
+}
+
+.roster-col-head.is-move-only,
+.roster-row.is-move-only {
+  grid-template-columns: 36px 48px minmax(0, 1fr) 64px 40px;
+}
+
 .roster-row.is-paused {
   opacity: 0.55;
 }
@@ -4258,6 +4268,16 @@ input[type="password"]:focus {
   .roster-row {
     grid-template-columns: 32px 44px minmax(0, 1fr) 56px 56px;
     gap: 4px;
+  }
+
+  .roster-col-head.is-compact,
+  .roster-row.is-compact {
+    grid-template-columns: 32px 44px minmax(0, 1fr) 60px;
+  }
+
+  .roster-col-head.is-move-only,
+  .roster-row.is-move-only {
+    grid-template-columns: 32px 44px minmax(0, 1fr) 56px 36px;
   }
 
   .pp-edit-select {
