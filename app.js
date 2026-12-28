@@ -3,87 +3,91 @@
 
   const STORAGE_KEY = "sgd-freundschaft-ui-prefs-v1";
   const POLL_MS = 6000;
+  const MAX_PLAYERS = 12;
+  const MAX_GROUPS = 4;
+  const MAX_MATCHES_PER_GROUP = 24;
 
-  /* Presets with exact 2-court simultaneous round scheduling (zero player conflicts):
-     - liga4 (DEFAULT): 4 players/team, 3 rounds × 2 courts simultaneously (Gamma Liga Süd West pairings)
-     - freundschaft6: 6 players/team, 3 rounds × 2 courts simultaneously */
-  const PRESETS = {
-    liga4: {
-      id: "liga4",
-      playerCount: 4,
-      pairings: [
-        { id: 1, round: 1, court: 1, a: [1, 3], b: [1, 3] },
-        { id: 2, round: 1, court: 2, a: [2, 4], b: [2, 4] },
-        { id: 3, round: 2, court: 1, a: [1, 4], b: [2, 3] },
-        { id: 4, round: 2, court: 2, a: [2, 3], b: [1, 4] },
-        { id: 5, round: 3, court: 1, a: [3, 4], b: [3, 4] },
-        { id: 6, round: 3, court: 2, a: [1, 2], b: [1, 2] }
-      ]
-    },
-    freundschaft6: {
-      id: "freundschaft6",
-      playerCount: 6,
-      pairings: [
-        { id: 1, round: 1, court: 1, a: [1, 2], b: [1, 2] },
-        { id: 2, round: 1, court: 2, a: [3, 4], b: [3, 4] },
-        { id: 3, round: 2, court: 1, a: [5, 6], b: [5, 6] },
-        { id: 4, round: 2, court: 2, a: [1, 3], b: [1, 3] },
-        { id: 5, round: 3, court: 1, a: [2, 5], b: [2, 5] },
-        { id: 6, round: 3, court: 2, a: [4, 6], b: [4, 6] }
-      ]
-    }
+  const PRESET_PAIRINGS = {
+    liga4: [
+      [1, 3, 1, 3],
+      [2, 4, 2, 4],
+      [1, 4, 2, 3],
+      [2, 3, 1, 4],
+      [3, 4, 3, 4],
+      [1, 2, 1, 2]
+    ],
+    freundschaft6: [
+      [1, 2, 1, 2],
+      [3, 4, 3, 4],
+      [5, 6, 5, 6],
+      [1, 3, 1, 3],
+      [2, 5, 2, 5],
+      [4, 6, 4, 6]
+    ]
   };
 
   const I18N = {
     de: {
-      appSubtitle: "2 Courts · 4 Spieler",
       tabMatches: "Spiele",
       tabLineup: "Aufstellung",
       tabProtocol: "Ergebnisse",
       printBtn: "Drucken",
       loginBtn: "Login",
       logoutBtn: "Logout",
-      logoutConfirm: "Abmelden ({role})?",
       roleScorer: "Ghi điểm",
       roleAdmin: "Admin",
       authTitle: "Anmelden",
-      authSubtitle: "Passwort aus .env",
       authSubmit: "Anmelden",
       passwordLabel: "Passwort",
-      authScorerDesc: "Berechtigung: Live-Punktestände auf Court 1 & Court 2 eintragen und Unterschriften speichern.",
-      authAdminDesc: "Berechtigung: Teamnamen, Spielernamen, DUPR-Werte, Format, Regeln und Daten verwalten.",
       authWrongPw: "Falsches Passwort.",
       authNotConfigured: "Passwort für diese Rolle fehlt in .env.",
       authRateLimited: "Zu viele Fehlversuche. Bitte kurz warten.",
       authNetworkErr: "Server nicht erreichbar (node server.mjs starten).",
-      scorerLoginBtn: "Ghi điểm",
-      adminLoginBtn: "Admin Login",
       saveAdminBtn: "Speichern",
       adminOnlyNotice: "Nur Admin kann Spielernamen, DUPR, Format und Regeln bearbeiten.",
       scorerOnlyToast: "Nur die Rolle Ghi điểm darf Ergebnisse eintragen.",
-      adminSavedToast: "Aufstellung & DUPR gespeichert",
+      adminSavedToast: "Aufstellung & Gruppen gespeichert",
       filterAll: "Alle",
+      groupAll: "Gesamt",
+      groupsTitle: "Gruppen & Courts",
+      addGroupBtn: "+ Gruppe",
+      removeGroupBtn: "Gruppe löschen",
+      confirmRemoveGroup: "Diese Gruppe wirklich löschen?",
+      splitDuprLabel: "Nach DUPR aufteilen:",
+      splitTopBtn: "Leistung (Top/Bottom)",
+      splitSnakeBtn: "Ausgeglichen (Snake)",
+      toastSplitDone: "Spieler nach DUPR aufgeteilt (Speichern nicht vergessen)",
+      toastMovedPlayer: "Spieler verschoben (Speichern nicht vergessen)",
+      groupNameLabel: "Gruppenname",
+      courtCountLabel: "Anzahl Courts",
+      courtStartLabel: "Start-Court",
+      playerCountALabel: "Spieler A",
+      playerCountBLabel: "Spieler B",
+      mppLabel: "Spiele / Spieler",
+      regenerateBtn: "Spielplan neu erzeugen",
+      confirmRegenerate: "Spielplan dieser Gruppe neu erzeugen? Vorhandene Ergebnisse in dieser Gruppe werden gelöscht.",
+      toastRegenerated: "Neuer Spielplan erstellt",
+      toastRemoteUpdated: "Live-Stand aktualisiert",
+      pairingEditHint: "Ersatzspieler direkt pro Spiel wählbar",
+      colAct: "Aktiv",
       roundLabel: "Runde",
-      roundSimultaneous: "Gleichzeitig auf 2 Courts",
-      roundSingleCourt: "Einzel-Court Ansicht",
       statMatches: "Spiele",
       statSets: "Sätze",
       statPoints: "Bälle",
       statWinner: "Stand",
       venueLabel: "Austragungsort",
-      formatLigaTag: "4 Spieler · 2 Courts",
-      formatFriendlyTag: "6 Spieler · 2 Courts",
       stateOpen: "Offen",
       stateLive: "Live",
       stateDone: "Beendet",
-      matchesHeading: "Spielplan (2 Courts)",
+      matchesHeading: "Spielplan",
       nextOpenBtn: "Nächstes Spiel",
       lineupHeading: "Aufstellung & DUPR",
-      lineupHint: "Namen, Position und DUPR werden vom Admin gepflegt.",
+      lineupHint: "Namen, Gruppen, Courts und DUPR werden vom Admin gepflegt.",
       swapTeams: "A/B tauschen",
       presetTitle: "Spielformat",
-      presetFriendly: "6 Spieler (2 Courts)",
-      presetLiga: "4 Spieler (2 Courts)",
+      presetFriendly: "6 Spieler",
+      presetLiga: "4 Spieler",
+      presetCustom: "Flexibel (Auto)",
       allowSixLabel: "6 Spieler-Modus anzeigen",
       showDuprLabel: "DUPR-Punkte anzeigen",
       teamALabel: "Mannschaft A",
@@ -91,8 +95,6 @@
       dateLabel: "Datum",
       timeLabel: "Uhrzeit",
       locationLabel: "Ort",
-      klasseLabel: "Klasse",
-      staffelLabel: "Staffel",
       clearNames: "Leeren",
       rulesTitle: "Spielmodus",
       ruleSetsLabel: "Gewinnsätze",
@@ -103,26 +105,12 @@
       pairingPreviewTitle: "Paarungsübersicht",
       protocolHeading: "Ergebnisse",
       protocolHint: "Gesamtwertung, Spielerbilanz mit DUPR und A4-Druckbogen.",
-      copySummary: "Text kopieren",
       summaryTableTitle: "Spielübersicht",
       playerStatsTitle: "Spielerbilanz",
       noteTitle: "Bemerkung",
-      signaturesTitle: "Unterschriften",
-      signaturesHint: "Bearbeitbar mit Ghi điểm oder Admin",
-      sigRef: "Schiedsrichter",
-      clearSig: "Leeren",
-      dataTitle: "Druck & Daten",
-      printBlankLabel: "Leeres Handschrift-Formular drucken (ohne eingetragene Ergebnisse)",
-      exportJson: "JSON exportieren",
-      importJson: "JSON importieren",
-      resetScores: "Ergebnisse löschen",
-      resetAll: "Alles zurücksetzen",
       statusScheduled: "Offen",
       statusLive: "Läuft",
       statusFinal: "Beendet",
-      winForfeitA: "A gewinnt {t}:0",
-      winForfeitB: "B gewinnt {t}:0",
-      clearSet: "Satz leeren",
       matchNoteLabel: "Notiz",
       clearMatch: "Löschen",
       cancel: "Abbrechen",
@@ -138,7 +126,6 @@
       tapToScore: "Ergebnis eintragen",
       ruleSummaryBo3: "Best of 3 (2 Gewinnsätze) · bis {t} (+{w}), max. {m}. Bei {capMinus}:{capMinus} nächster Punkt.",
       ruleSummaryBo1: "1 Satz · bis {t} (+{w}), max. {m}. Bei {capMinus}:{capMinus} nächster Punkt.",
-      valEmpty: "Punkte eingeben oder Schnellwahl nutzen.",
       valInt: "Nur ganze Zahlen ab 0 erlaubt.",
       valHalf: "Bitte beide Punktzahlen eingeben.",
       valNoDraw: "Unentschieden ist in einem Satz nicht erlaubt.",
@@ -153,85 +140,81 @@
       toastSaved: "Spiel {id} gespeichert ({sa}:{sb})",
       toastCleared: "Spiel {id} gelöscht",
       toastUndone: "Änderung rückgängig gemacht",
-      toastCopied: "Ergebnis kopiert (WhatsApp-bereit)",
-      toastCopyFail: "Kopieren nicht möglich",
       toastSwappedTeams: "Mannschaft A und B getauscht (Speichern nicht vergessen)",
       toastLoggedIn: "Angemeldet als {role}",
       toastLoggedOut: "Abgemeldet",
-      toastExported: "JSON-Backup gespeichert",
-      toastImported: "Daten importiert",
-      toastImportErr: "Ungültige JSON-Datei",
-      toastResetScores: "Alle Ergebnisse gelöscht",
-      toastResetAll: "Auf Standard zurückgesetzt",
-      confirmResetScores: "Alle eingetragenen Ergebnisse löschen? (Namen & DUPR bleiben erhalten.)",
-      confirmResetAll: "Alle Namen, DUPR, Einstellungen und Ergebnisse zurücksetzen?",
       confirmClearNames: "Alle Spielernamen dieser Mannschaft leeren?",
       colNo: "#",
       colCourt: "Court",
-      colTeamA: "Mannschaft A",
-      colTeamB: "Mannschaft B",
       colSets: "Sätze",
       colGames: "Spiele",
       colSum: "Summe",
       colPlayer: "Spieler",
-      colTeam: "Team",
       colDiff: "Diff.",
-      printMatchTitle: "FREUNDSCHAFTSSPIEL",
-      printLigaTitle: "MANNSCHAFTS MATCH",
-      printClubTitle: "SG DIETZENBACH",
-      printPosNote: "* Pos.: Position aus der allgemeinen Aufstellung des Clubs",
       printBallsLabel: "Bälle",
-      printSignWord: "Unterschrift"
+      dupPairToast: "Ein Spieler kann nicht zweimal im selben Doppel stehen."
     },
     vi: {
-      appSubtitle: "2 sân · 4 VĐV/đội",
       tabMatches: "Trận đấu",
       tabLineup: "Đội hình",
       tabProtocol: "Kết quả",
       printBtn: "In A4",
-      loginBtn: "Đăng nhập",
+      loginBtn: "Login",
       logoutBtn: "Logout",
-      logoutConfirm: "Đăng xuất vai trò {role}?",
       roleScorer: "Ghi điểm",
       roleAdmin: "Admin",
       authTitle: "Đăng nhập",
-      authSubtitle: "Mật khẩu từ file .env",
       authSubmit: "Đăng nhập",
       passwordLabel: "Mật khẩu",
-      authScorerDesc: "Quyền hạn: Ghi và cập nhật tỷ số trên Sân 1 & Sân 2, lưu ghi chú & chữ ký.",
-      authAdminDesc: "Quyền hạn: Nhập tên đội, tên VĐV, điểm DUPR, thể thức, luật điểm và quản lý dữ liệu.",
       authWrongPw: "Sai mật khẩu.",
-      authNotConfigured: "Chưa cấu hình mật khẩu vai trò này trong .env.",
-      authRateLimited: "Quá nhiều lần thử sai. Vui lòng chờ vài phút.",
-      authNetworkErr: "Không kết nối được server (chạy node server.mjs).",
-      scorerLoginBtn: "Ghi điểm",
-      adminLoginBtn: "Đăng nhập Admin",
-      saveAdminBtn: "Lưu thay đổi",
-      adminOnlyNotice: "Chỉ Admin mới chỉnh được tên VĐV, điểm DUPR, thể thức và luật.",
-      scorerOnlyToast: "Chỉ tài khoản Ghi điểm mới nhập/sửa tỷ số được.",
-      adminSavedToast: "Đã lưu đội hình & DUPR",
+      authNotConfigured: "Chưa cấu hình mật khẩu trong .env.",
+      authRateLimited: "Nhập sai quá nhiều lần. Vui lòng đợi.",
+      authNetworkErr: "Không kết nối được server.",
+      saveAdminBtn: "Lưu",
+      adminOnlyNotice: "Chỉ Admin mới chỉnh sửa được đội hình, DUPR, bảng và luật.",
+      scorerOnlyToast: "Chỉ vai trò Ghi điểm mới được nhập tỷ số.",
+      adminSavedToast: "Đã lưu đội hình & bảng đấu",
       filterAll: "Tất cả",
-      roundLabel: "Lượt",
-      roundSimultaneous: "Thi đấu song song 2 sân",
-      roundSingleCourt: "Chế độ xem 1 sân",
+      groupAll: "Tổng hợp",
+      groupsTitle: "Bảng đấu & Sân",
+      addGroupBtn: "+ Thêm bảng",
+      removeGroupBtn: "Xóa bảng",
+      confirmRemoveGroup: "Chắc chắn xóa bảng đấu này?",
+      splitDuprLabel: "Chia theo DUPR:",
+      splitTopBtn: "Theo trình độ (Top/Bottom)",
+      splitSnakeBtn: "Cân bằng (Snake)",
+      toastSplitDone: "Đã chia VĐV theo DUPR (bấm Lưu)",
+      toastMovedPlayer: "Đã chuyển VĐV sang bảng khác (bấm Lưu)",
+      groupNameLabel: "Tên bảng",
+      courtCountLabel: "Số sân",
+      courtStartLabel: "Sân bắt đầu",
+      playerCountALabel: "Số VĐV A",
+      playerCountBLabel: "Số VĐV B",
+      mppLabel: "Trận / VĐV",
+      regenerateBtn: "Tạo lại lịch đấu",
+      confirmRegenerate: "Tạo lại lịch đấu cho bảng này? Tỷ số đã nhập trong bảng này sẽ bị xóa.",
+      toastRegenerated: "Đã tạo lịch đấu mới",
+      toastRemoteUpdated: "Đã cập nhật tỷ số mới",
+      pairingEditHint: "Đổi VĐV dự bị trực tiếp theo từng trận",
+      colAct: "Đấu",
+      roundLabel: "Vòng",
       statMatches: "Trận",
       statSets: "Set",
       statPoints: "Điểm",
       statWinner: "Tình trạng",
-      venueLabel: "Địa điểm thi đấu",
-      formatLigaTag: "4 VĐV · 2 sân",
-      formatFriendlyTag: "6 VĐV · 2 sân",
+      venueLabel: "Địa điểm",
       stateOpen: "Chưa đấu",
-      stateLive: "Live",
+      stateLive: "Đang đấu",
       stateDone: "Hoàn tất",
-      matchesHeading: "Lịch đấu 2 sân",
+      matchesHeading: "Lịch đấu",
       nextOpenBtn: "Trận tiếp theo",
       lineupHeading: "Đội hình & DUPR",
-      lineupHint: "Admin quản lý tên VĐV, vị trí Pos.* và điểm DUPR.",
+      lineupHint: "Admin quản lý tên VĐV, chia bảng, sân đấu và điểm DUPR.",
       swapTeams: "Đổi A/B",
       presetTitle: "Thể thức",
-      presetFriendly: "6 VĐV (2 sân)",
-      presetLiga: "4 VĐV (2 sân)",
+      presetFriendly: "6 VĐV",
+      presetLiga: "4 VĐV",
+      presetCustom: "Linh hoạt (Auto)",
       allowSixLabel: "Hiển thị chế độ 6 VĐV",
       showDuprLabel: "Hiển thị điểm DUPR",
       teamALabel: "Đội A",
@@ -239,40 +222,24 @@
       dateLabel: "Ngày",
       timeLabel: "Giờ đấu",
       locationLabel: "Địa điểm",
-      klasseLabel: "Hạng đấu",
-      staffelLabel: "Bảng",
       clearNames: "Xóa tên",
       rulesTitle: "Luật tính điểm",
       ruleSetsLabel: "Số set thắng",
       ruleTargetLabel: "Điểm đích",
       ruleWinByLabel: "Cách biệt",
       ruleMaxLabel: "Tối đa",
-      ruleStrictLabel: "Kiểm tra chặt luật điểm (ở mốc tối đa chỉ cần hơn 1 điểm)",
-      pairingPreviewTitle: "Xem trước cặp đấu",
+      ruleStrictLabel: "Kiểm tra chặt luật (mốc tối đa chỉ cần hơn 1 điểm)",
+      pairingPreviewTitle: "Danh sách cặp đấu",
       protocolHeading: "Kết quả",
       protocolHint: "Tổng điểm, thống kê VĐV kèm DUPR và bản in A4.",
-      copySummary: "Sao chép kq",
       summaryTableTitle: "Tổng hợp trận đấu",
       playerStatsTitle: "Thống kê VĐV",
       noteTitle: "Ghi chú",
-      signaturesTitle: "Chữ ký xác nhận",
-      signaturesHint: "Chỉ vai trò Ghi điểm hoặc Admin mới ký được",
-      sigRef: "Trọng tài",
-      clearSig: "Xóa",
-      dataTitle: "In & Dữ liệu",
-      printBlankLabel: "In mẫu trống viết tay (không điền điểm)",
-      exportJson: "Xuất JSON",
-      importJson: "Nhập JSON",
-      resetScores: "Xóa điểm",
-      resetAll: "Đặt lại tất cả",
       statusScheduled: "Chưa đấu",
       statusLive: "Đang đấu",
       statusFinal: "Xong",
-      winForfeitA: "A thắng {t}:0",
-      winForfeitB: "B thắng {t}:0",
-      clearSet: "Xóa set",
-      matchNoteLabel: "Ghi chú",
-      clearMatch: "Xóa trận",
+      matchNoteLabel: "Ghi chú trận",
+      clearMatch: "Xóa điểm",
       cancel: "Hủy",
       save: "Lưu",
       undo: "Hoàn tác",
@@ -280,20 +247,19 @@
       setLabel: "Set",
       playerFallback: "VĐV",
       tieLabel: "Hòa",
-      leadsSuffix: "dẫn",
+      leadsSuffix: "đang dẫn",
       winnerPrefix: "Thắng",
       noDataYet: "Chưa có điểm",
-      tapToScore: "Chạm để ghi điểm",
-      ruleSummaryBo3: "Best of 3 (thắng 2 set) · chạm {t} (+{w}), tối đa {m}. Ở {capMinus}:{capMinus} điểm tiếp theo thắng.",
-      ruleSummaryBo1: "1 set · chạm {t} (+{w}), tối đa {m}. Ở {capMinus}:{capMinus} điểm tiếp theo thắng.",
-      valEmpty: "Nhập điểm hoặc bấm chọn nhanh.",
-      valInt: "Chỉ nhập số nguyên từ 0 trở lên.",
-      valHalf: "Nhập đủ điểm cho cả 2 đội.",
-      valNoDraw: "Một set không thể kết thúc hòa.",
-      valBelowTarget: "Chưa đạt mốc {t} điểm.",
-      valOverMax: "Vượt quá tối đa {m} điểm.",
-      valNeedMargin: "Phải thắng cách ít nhất {w} điểm.",
-      valExactMargin: "Sau {t} điểm phải cách đúng {w} điểm.",
+      tapToScore: "Nhập điểm",
+      ruleSummaryBo3: "Best of 3 (thắng 2 set) · chạm {t} (+{w}), tối đa {m}. Hòa {capMinus}:{capMinus} đánh điểm quyết định.",
+      ruleSummaryBo1: "1 set · chạm {t} (+{w}), tối đa {m}. Hòa {capMinus}:{capMinus} đánh điểm quyết định.",
+      valInt: "Chỉ nhập số nguyên từ 0.",
+      valHalf: "Vui lòng nhập đủ cả 2 điểm.",
+      valNoDraw: "Set đấu không được hòa.",
+      valBelowTarget: "Chưa chạm mốc {t} điểm.",
+      valOverMax: "Tối đa {m} điểm.",
+      valNeedMargin: "Cần cách biệt ít nhất {w} điểm.",
+      valExactMargin: "Từ {t} điểm cần cách biệt đúng {w} điểm.",
       valCapAllowed: "Ở mốc {m} chỉ hợp lệ {m}:{l1} hoặc {m}:{l2}.",
       valSetOk: "Hợp lệ: {team} thắng {set} ({a}:{b}).",
       valSetLive: "Đang đấu {set}: {a}:{b}.",
@@ -301,35 +267,19 @@
       toastSaved: "Đã lưu trận {id} ({sa}:{sb})",
       toastCleared: "Đã xóa điểm trận {id}",
       toastUndone: "Đã hoàn tác",
-      toastCopied: "Đã sao chép kết quả (gửi WhatsApp)",
-      toastCopyFail: "Không sao chép được",
-      toastSwappedTeams: "Đã đổi Đội A và Đội B (bấm Lưu thay đổi)",
+      toastSwappedTeams: "Đã đổi Đội A và Đội B (bấm Lưu)",
       toastLoggedIn: "Đã đăng nhập: {role}",
       toastLoggedOut: "Đã đăng xuất",
-      toastExported: "Đã tải file JSON sao lưu",
-      toastImported: "Đã nhập dữ liệu",
-      toastImportErr: "File JSON không hợp lệ",
-      toastResetScores: "Đã xóa toàn bộ điểm",
-      toastResetAll: "Đã khôi phục mặc định",
-      confirmResetScores: "Xóa toàn bộ tỷ số đã nhập? (Tên VĐV & DUPR giữ nguyên.)",
-      confirmResetAll: "Đặt lại toàn bộ tên, DUPR, cấu hình và tỷ số?",
       confirmClearNames: "Xóa toàn bộ tên VĐV của đội này?",
       colNo: "#",
       colCourt: "Sân",
-      colTeamA: "Đội A",
-      colTeamB: "Đội B",
       colSets: "Set",
       colGames: "Trận",
       colSum: "Tổng",
       colPlayer: "VĐV",
-      colTeam: "Đội",
       colDiff: "Hiệu",
-      printMatchTitle: "FREUNDSCHAFTSSPIEL",
-      printLigaTitle: "MANNSCHAFTS MATCH",
-      printClubTitle: "SG DIETZENBACH",
-      printPosNote: "* Pos.: Position aus der allgemeinen Aufstellung des Clubs",
       printBallsLabel: "Bälle",
-      printSignWord: "Unterschrift"
+      dupPairToast: "Một VĐV không thể đứng 2 lần trong cùng một cặp."
     }
   };
 
@@ -339,28 +289,152 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
-  function makeEmptyMatches() {
-    return [1, 2, 3, 4, 5, 6].map((id) => ({
-      id,
-      status: "scheduled",
-      sets: [{ a: null, b: null }, { a: null, b: null }, { a: null, b: null }],
-      note: ""
-    }));
-  }
-
-  function makeDefaultPlayers(count = 6) {
+  function makeDefaultPlayers(count = MAX_PLAYERS) {
     return Array.from({ length: count }, (_, idx) => ({
       slot: idx + 1,
       pos: String(idx + 1),
       name: "",
-      dupr: ""
+      dupr: "",
+      active: true
     }));
+  }
+
+  function makeEmptyMatch(id, round, court, a, b) {
+    return {
+      id,
+      round,
+      court,
+      a,
+      b,
+      status: "scheduled",
+      sets: [{ a: null, b: null }, { a: null, b: null }, { a: null, b: null }],
+      note: "",
+      snapshotA: null,
+      snapshotB: null
+    };
+  }
+
+  function buildPresetMatches(preset, courtCount = 2, courtStart = 1) {
+    const base = preset === "freundschaft6" ? PRESET_PAIRINGS.freundschaft6 : PRESET_PAIRINGS.liga4;
+    const cc = Math.max(1, Math.min(6, Number(courtCount) || 2));
+    const cs = Math.max(1, Math.min(12, Number(courtStart) || 1));
+    return base.map((p, idx) => makeEmptyMatch(idx + 1, Math.floor(idx / cc) + 1, cs + (idx % cc), [p[0], p[1]], [p[2], p[3]]));
+  }
+
+  function generateCustomMatches({ playerCountA = 4, playerCountB = 4, courtCount = 2, courtStart = 1, matchesPerPlayer = 3, playersA = [], playersB = [] }) {
+    const nA = Math.max(2, Math.min(MAX_PLAYERS, Number(playerCountA) || 4));
+    const nB = Math.max(2, Math.min(MAX_PLAYERS, Number(playerCountB) || 4));
+    const cc = Math.max(1, Math.min(6, Number(courtCount) || 2));
+    const cs = Math.max(1, Math.min(12, Number(courtStart) || 1));
+    const mpp = Math.max(1, Math.min(6, Number(matchesPerPlayer) || 3));
+
+    const activeA = [];
+    for (let i = 1; i <= nA; i++) if (playersA[i - 1]?.active !== false) activeA.push(i);
+    const activeB = [];
+    for (let i = 1; i <= nB; i++) if (playersB[i - 1]?.active !== false) activeB.push(i);
+    if (activeA.length < 2) for (let i = 1; i <= nA; i++) if (!activeA.includes(i)) activeA.push(i);
+    if (activeB.length < 2) for (let i = 1; i <= nB; i++) if (!activeB.includes(i)) activeB.push(i);
+
+    const maxPerRound = Math.max(1, Math.min(cc, Math.floor(activeA.length / 2), Math.floor(activeB.length / 2)));
+    const targetMatches = Math.max(1, Math.min(MAX_MATCHES_PER_GROUP, Math.ceil((Math.max(activeA.length, activeB.length) * mpp) / 2)));
+
+    const countA = new Map(activeA.map((s) => [s, 0]));
+    const countB = new Map(activeB.map((s) => [s, 0]));
+    const partnerA = new Map();
+    const partnerB = new Map();
+    const opp = new Map();
+    const pk = (x, y) => (x < y ? `${x}-${y}` : `${y}-${x}`);
+    const ok = (a, b) => `${a}-${b}`;
+
+    const pickPair = (pool, counts, partners, used) => {
+      const avail = pool.filter((s) => !used.has(s));
+      if (avail.length < 2) return null;
+      let best = null;
+      let bestScore = Infinity;
+      for (let i = 0; i < avail.length; i++) {
+        for (let j = i + 1; j < avail.length; j++) {
+          const x = avail[i]; const y = avail[j];
+          const cSum = (counts.get(x) || 0) + (counts.get(y) || 0);
+          const cMax = Math.max(counts.get(x) || 0, counts.get(y) || 0);
+          const pRep = partners.get(pk(x, y)) || 0;
+          const score = cMax * 100 + cSum * 10 + pRep * 40 + (x * 0.01 + y * 0.001);
+          if (score < bestScore) { bestScore = score; best = [x, y]; }
+        }
+      }
+      return best;
+    };
+
+    const pickMatchB = (pairA, usedB) => {
+      const avail = activeB.filter((s) => !usedB.has(s));
+      if (avail.length < 2) return null;
+      let best = null;
+      let bestScore = Infinity;
+      for (let i = 0; i < avail.length; i++) {
+        for (let j = i + 1; j < avail.length; j++) {
+          const x = avail[i]; const y = avail[j];
+          const cSum = (countB.get(x) || 0) + (countB.get(y) || 0);
+          const cMax = Math.max(countB.get(x) || 0, countB.get(y) || 0);
+          const pRep = partnerB.get(pk(x, y)) || 0;
+          const oRep =
+            (opp.get(ok(pairA[0], x)) || 0) + (opp.get(ok(pairA[0], y)) || 0) +
+            (opp.get(ok(pairA[1], x)) || 0) + (opp.get(ok(pairA[1], y)) || 0);
+          const score = cMax * 100 + cSum * 10 + pRep * 40 + oRep * 12 + (x * 0.01 + y * 0.001);
+          if (score < bestScore) { bestScore = score; best = [x, y]; }
+        }
+      }
+      return best;
+    };
+
+    const matches = [];
+    let round = 1;
+    while (matches.length < targetMatches && round <= MAX_MATCHES_PER_GROUP) {
+      const usedA = new Set();
+      const usedB = new Set();
+      let placed = 0;
+      for (let c = 0; c < maxPerRound && matches.length < targetMatches; c++) {
+        const pA = pickPair(activeA, countA, partnerA, usedA);
+        if (!pA) break;
+        const pB = pickMatchB(pA, usedB);
+        if (!pB) break;
+        usedA.add(pA[0]); usedA.add(pA[1]);
+        usedB.add(pB[0]); usedB.add(pB[1]);
+        countA.set(pA[0], (countA.get(pA[0]) || 0) + 1);
+        countA.set(pA[1], (countA.get(pA[1]) || 0) + 1);
+        countB.set(pB[0], (countB.get(pB[0]) || 0) + 1);
+        countB.set(pB[1], (countB.get(pB[1]) || 0) + 1);
+        partnerA.set(pk(pA[0], pA[1]), (partnerA.get(pk(pA[0], pA[1])) || 0) + 1);
+        partnerB.set(pk(pB[0], pB[1]), (partnerB.get(pk(pB[0], pB[1])) || 0) + 1);
+        for (const sa of pA) for (const sb of pB) opp.set(ok(sa, sb), (opp.get(ok(sa, sb)) || 0) + 1);
+        matches.push(makeEmptyMatch(matches.length + 1, round, cs + c, pA, pB));
+        placed++;
+      }
+      if (!placed) break;
+      round++;
+    }
+    return matches;
+  }
+
+  function createDefaultGroup() {
+    return {
+      id: "g1",
+      name: "Gruppe A",
+      preset: "liga4",
+      courtCount: 2,
+      courtStart: 1,
+      playerCountA: 4,
+      playerCountB: 4,
+      matchesPerPlayer: 3,
+      playersA: makeDefaultPlayers(),
+      playersB: makeDefaultPlayers(),
+      matches: buildPresetMatches("liga4", 2, 1),
+      notes: ""
+    };
   }
 
   function createDefaultState() {
     return {
+      schemaVersion: 3,
       rev: 0,
-      preset: "liga4",
       allowSixPlayers: false,
       showDupr: true,
       meta: {
@@ -372,48 +446,39 @@
         klasse: "",
         staffel: ""
       },
-      rules: {
-        setsToWin: 2,
-        target: 11,
-        winBy: 2,
-        maxPoints: 15,
-        strict: true
-      },
-      playersA: makeDefaultPlayers(6),
-      playersB: makeDefaultPlayers(6),
-      matches: makeEmptyMatches(),
-      notes: "",
-      signatures: { ref: "", teamA: "", teamB: "" }
+      rules: { setsToWin: 2, target: 11, winBy: 2, maxPoints: 15, strict: true },
+      groups: [createDefaultGroup()]
     };
   }
 
   function loadPrefs() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { lang: "de", theme: "light", printBlank: false };
-      const p = JSON.parse(raw);
-      return {
-        lang: p.lang === "vi" ? "vi" : "de",
-        theme: p.theme === "dark" ? "dark" : "light",
-        printBlank: Boolean(p.printBlank)
-      };
+      const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      return { lang: p.lang === "vi" ? "vi" : "de", theme: p.theme === "dark" ? "dark" : "light" };
     } catch {
-      return { lang: "de", theme: "light", printBlank: false };
+      return { lang: "de", theme: "light" };
     }
+  }
+
+  function savePrefs() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch {}
   }
 
   let prefs = loadPrefs();
   let state = createDefaultState();
   let authRole = "viewer"; // "viewer" | "scorer" | "admin"
-  let courtFilter = "all"; // "all" | "1" | "2"
+  let activeGroupId = "all"; // "all" or group.id (auto-collapses to g[0].id when 1 group)
+  let adminGroupId = "g1";
+  let courtFilter = "all"; // "all" or String(courtNumber)
   let activeView = "matches";
-  let statsSort = { key: "order", dir: "asc" }; // "order" | "player" | "dupr" | "games" | "sets" | "balls" | "diff"
+  let statsSort = { key: "order", dir: "asc" };
   let adminDirty = false;
   let toastTimer = null;
   let undoPayload = null;
   let pollTimer = null;
 
   // Score modal draft state
+  let modalGroupId = null;
   let modalMatchId = null;
   let modalActiveSet = 0;
   let modalDraft = null;
@@ -422,256 +487,248 @@
 
   const $ = (id) => document.getElementById(id);
 
-  function savePrefs() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-    } catch {}
-  }
-
   function t(key, vars = {}) {
-    const dict = I18N[prefs.lang] || I18N.de;
-    let str = dict[key] !== undefined ? dict[key] : (I18N.de[key] || key);
-    Object.keys(vars).forEach((k) => {
-      str = str.replaceAll(`{${k}}`, String(vars[k]));
-    });
+    let str = I18N[prefs.lang]?.[key] ?? I18N.de[key] ?? key;
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
     return str;
   }
 
   function escapeHtml(value) {
     return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
   }
 
   function normalizeDuprValue(raw) {
-    if (raw === null || raw === undefined || raw === "") return null;
+    if (raw === null || raw === undefined || raw === "") return "";
     const n = Number(String(raw).trim().replace(",", "."));
-    if (!Number.isFinite(n) || n < 1 || n > 8) return null;
-    return n;
+    if (!Number.isFinite(n) || n < 1 || n > 8) return "";
+    return n.toFixed(2);
   }
 
-  function getPreset() {
-    return PRESETS[state.preset] || PRESETS.liga4;
+  /* Group Helpers */
+  function getGroups() {
+    return Array.isArray(state.groups) && state.groups.length ? state.groups : [createDefaultGroup()];
   }
 
-  function getPlayer(side, slot) {
-    const list = side === "a" ? state.playersA : state.playersB;
-    return list[slot - 1] || { slot, pos: String(slot), name: "", dupr: "" };
+  function getGroupById(id) {
+    const groups = getGroups();
+    return groups.find((g) => g.id === id) || groups[0];
   }
 
-  function getPlayerName(side, slot) {
-    const p = getPlayer(side, slot);
-    return p.name && p.name.trim() ? p.name.trim() : `${t("playerFallback")} ${slot}`;
+  function getVisibleGroups() {
+    const groups = getGroups();
+    if (groups.length === 1 || activeGroupId === "all") return groups;
+    const hit = groups.find((g) => g.id === activeGroupId);
+    return hit ? [hit] : groups;
   }
 
-  function getPairDisplay(side, slots) {
-    return `${getPlayerName(side, slots[0])} + ${getPlayerName(side, slots[1])}`;
+  function getAdminGroup() {
+    const groups = getGroups();
+    const hit = groups.find((g) => g.id === adminGroupId);
+    if (hit) return hit;
+    adminGroupId = groups[0].id;
+    return groups[0];
+  }
+
+  function getGroupShortTag(g) {
+    const m = g.name.match(/([A-Z0-9])$/i);
+    return m ? m[1].toUpperCase() : g.name.slice(0, 2).toUpperCase();
+  }
+
+  function getPlayerCount(g, side) {
+    if (g.preset === "liga4") return 4;
+    if (g.preset === "freundschaft6") return 6;
+    return Math.max(2, Math.min(MAX_PLAYERS, Number(side === "a" ? g.playerCountA : g.playerCountB) || 4));
+  }
+
+  function getPlayer(g, side, slot) {
+    const list = side === "a" ? g.playersA : g.playersB;
+    return list[slot - 1] || { slot, pos: String(slot), name: "", dupr: "", active: true };
+  }
+
+  function getPlayerName(g, side, slot) {
+    const p = getPlayer(g, side, slot);
+    return p.name?.trim() || `${t("playerFallback")} ${slot}`;
+  }
+
+  function getPairDisplay(g, side, slots, match = null) {
+    if (match && match.status === "final") {
+      const snap = side === "a" ? match.snapshotA : match.snapshotB;
+      if (snap) return snap;
+    }
+    return slots.map((s) => getPlayerName(g, side, s)).join(" + ");
   }
 
   function getPairCode(side, slots) {
-    const prefix = side === "a" ? "A" : "B";
-    return `${prefix}${slots[0]} + ${prefix}${slots[1]}`;
+    const pre = side === "a" ? "A" : "B";
+    return `${pre}${slots[0]} + ${pre}${slots[1]}`;
   }
 
-  function getPairAvgDupr(side, slots) {
-    const vals = slots.map((s) => normalizeDuprValue(getPlayer(side, s).dupr)).filter((v) => v !== null);
+  function getPairAvgDupr(g, side, slots) {
+    const vals = slots.map((s) => Number(normalizeDuprValue(getPlayer(g, side, s).dupr))).filter((n) => Number.isFinite(n) && n > 0);
     if (!vals.length) return null;
-    return vals.reduce((sum, v) => sum + v, 0) / vals.length;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
   }
 
-  function getTeamAvgDupr(side) {
-    const count = getPreset().playerCount;
+  function getTeamAvgDupr(g, side) {
+    const count = getPlayerCount(g, side);
     const vals = [];
     for (let i = 1; i <= count; i++) {
-      const v = normalizeDuprValue(getPlayer(side, i).dupr);
-      if (v !== null) vals.push(v);
+      const p = getPlayer(g, side, i);
+      if (p.active === false) continue;
+      const d = Number(normalizeDuprValue(p.dupr));
+      if (Number.isFinite(d) && d > 0) vals.push(d);
     }
     if (!vals.length) return null;
-    return vals.reduce((sum, v) => sum + v, 0) / vals.length;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+
+  function getAvgDuprAcross(groups, side) {
+    const vals = [];
+    for (const g of groups) {
+      const count = getPlayerCount(g, side);
+      for (let i = 1; i <= count; i++) {
+        const p = getPlayer(g, side, i);
+        if (p.active === false) continue;
+        const d = Number(normalizeDuprValue(p.dupr));
+        if (Number.isFinite(d) && d > 0) vals.push(d);
+      }
+    }
+    if (!vals.length) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+
+  function getActiveCourts(groups) {
+    const set = new Set();
+    for (const g of groups) for (const m of g.matches) set.add(Number(m.court));
+    return [...set].filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   }
 
   function getMaxSets() {
-    return Number(state.rules.setsToWin) === 1 ? 1 : 3;
+    return Number(state.rules.setsToWin) === 1 ? 1 : 2 * Number(state.rules.setsToWin) - 1;
   }
 
   function validateSetScore(aRaw, bRaw, rules = state.rules) {
     const aEmpty = aRaw === null || aRaw === undefined || aRaw === "";
     const bEmpty = bRaw === null || bRaw === undefined || bRaw === "";
-    if (aEmpty && bEmpty) return { empty: true, valid: true, winner: null, a: null, b: null };
-    if (aEmpty || bEmpty) return { empty: false, valid: false, code: "valHalf", winner: null };
-
+    if (aEmpty && bEmpty) return { valid: true, empty: true, winner: null };
+    if (aEmpty || bEmpty) return { valid: false, empty: false, code: "valHalf" };
     const a = Number(aRaw);
     const b = Number(bRaw);
-    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) {
-      return { empty: false, valid: false, code: "valInt", winner: null };
-    }
-    if (a === b) return { empty: false, valid: false, code: "valNoDraw", winner: null };
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { valid: false, empty: false, code: "valInt" };
+    if (a === b) return { valid: false, empty: false, code: "valNoDraw" };
 
+    const target = Math.max(1, Number(rules.target) || 11);
+    const winBy = Math.max(1, Number(rules.winBy) || 2);
+    const maxPts = Math.max(target, Number(rules.maxPoints) || 15);
     const hi = Math.max(a, b);
     const lo = Math.min(a, b);
-    const target = Number(rules.target) || 11;
-    const winBy = Number(rules.winBy) || 2;
-    const maxP = Math.max(target, Number(rules.maxPoints) || 15);
     const winner = a > b ? "a" : "b";
-
-    if (!rules.strict) return { empty: false, valid: true, winner, a, b };
-    if (hi > maxP) return { empty: false, valid: false, code: "valOverMax", vars: { m: maxP }, winner: null };
-    if (hi < target) return { empty: false, valid: false, code: "valBelowTarget", vars: { t: target }, winner: null };
-    if (hi === target) {
-      if (hi - lo < winBy) return { empty: false, valid: false, code: "valNeedMargin", vars: { w: winBy }, winner: null };
-      return { empty: false, valid: true, winner, a, b };
-    }
-    if (hi < maxP) {
-      if (hi - lo !== winBy) return { empty: false, valid: false, code: "valExactMargin", vars: { t: target, w: winBy }, winner: null };
-      return { empty: false, valid: true, winner, a, b };
-    }
-    const allowedLo1 = maxP - winBy;
-    const allowedLo2 = maxP - 1;
-    if (lo !== allowedLo1 && lo !== allowedLo2) {
-      return { empty: false, valid: false, code: "valCapAllowed", vars: { m: maxP, l1: allowedLo1, l2: allowedLo2 }, winner: null };
-    }
-    return { empty: false, valid: true, winner, a, b };
+    if (!rules.strict) return { valid: true, empty: false, winner, a, b };
+    if (hi < target) return { valid: false, empty: false, code: "valBelowTarget", vars: { t: target } };
+    if (hi > maxPts) return { valid: false, empty: false, code: "valOverMax", vars: { m: maxPts } };
+    if (hi === target && hi - lo < winBy) return { valid: false, empty: false, code: "valNeedMargin", vars: { w: winBy } };
+    if (hi > target && hi < maxPts && hi - lo !== winBy) return { valid: false, empty: false, code: "valExactMargin", vars: { t: target, w: winBy } };
+    if (hi === maxPts && lo < maxPts - winBy) return { valid: false, empty: false, code: "valCapAllowed", vars: { m: maxPts, l1: maxPts - 1, l2: maxPts - winBy } };
+    return { valid: true, empty: false, winner, a, b };
   }
 
   function computeMatchStats(match) {
     const maxSets = getMaxSets();
-    const setsToWin = Number(state.rules.setsToWin) === 1 ? 1 : 2;
-    let setsA = 0;
-    let setsB = 0;
-    let ballsA = 0;
-    let ballsB = 0;
-    let playedSets = 0;
-
+    let setsA = 0, setsB = 0, ballsA = 0, ballsB = 0, playedSets = 0;
     for (let i = 0; i < maxSets; i++) {
-      const s = match.sets[i] || { a: null, b: null };
-      if (s.a !== null && s.b !== null) {
+      const s = match.sets[i];
+      if (!s || (s.a === null && s.b === null)) continue;
+      const a = Number(s.a) || 0;
+      const b = Number(s.b) || 0;
+      ballsA += a;
+      ballsB += b;
+      const check = validateSetScore(s.a, s.b);
+      if (check.valid && !check.empty) {
         playedSets++;
-        ballsA += Number(s.a);
-        ballsB += Number(s.b);
-        const check = validateSetScore(s.a, s.b);
-        if (check.valid && !check.empty) {
-          if (check.winner === "a") setsA++;
-          else if (check.winner === "b") setsB++;
-        } else if (match.status === "final" && !state.rules.strict) {
-          if (Number(s.a) > Number(s.b)) setsA++;
-          else if (Number(s.b) > Number(s.a)) setsB++;
-        }
+        if (check.winner === "a") setsA++;
+        else setsB++;
       }
     }
-
+    const setsToWin = Number(state.rules.setsToWin) === 1 ? 1 : 2;
     let winner = null;
-    if (match.status === "final") {
-      if (setsA >= setsToWin && setsA > setsB) winner = "a";
-      else if (setsB >= setsToWin && setsB > setsA) winner = "b";
-      else if (playedSets > 0 && setsA !== setsB) winner = setsA > setsB ? "a" : "b";
-    }
+    if (setsA >= setsToWin && setsA > setsB) winner = "a";
+    else if (setsB >= setsToWin && setsB > setsA) winner = "b";
     return { setsA, setsB, ballsA, ballsB, playedSets, winner };
   }
 
-  function computeTieSummary() {
-    let matchesA = 0;
-    let matchesB = 0;
-    let completed = 0;
-    let live = 0;
-    let setsA = 0;
-    let setsB = 0;
-    let ballsA = 0;
-    let ballsB = 0;
-
-    state.matches.forEach((m) => {
-      const st = computeMatchStats(m);
-      setsA += st.setsA;
-      setsB += st.setsB;
-      ballsA += st.ballsA;
-      ballsB += st.ballsB;
-      if (m.status === "live") live++;
-      if (m.status === "final") {
-        completed++;
-        if (st.winner === "a") matchesA++;
-        else if (st.winner === "b") matchesB++;
+  function computeSummaryForGroups(groups) {
+    let matchesA = 0, matchesB = 0, setsA = 0, setsB = 0, ballsA = 0, ballsB = 0, completed = 0, live = 0, total = 0;
+    for (const g of groups) {
+      for (const m of g.matches) {
+        total++;
+        const st = computeMatchStats(m);
+        setsA += st.setsA; setsB += st.setsB;
+        ballsA += st.ballsA; ballsB += st.ballsB;
+        if (m.status === "final") {
+          completed++;
+          if (st.winner === "a") matchesA++;
+          else if (st.winner === "b") matchesB++;
+        } else if (m.status === "live") {
+          live++;
+        }
       }
-    });
-
+    }
     let leader = null;
     if (matchesA !== matchesB) leader = matchesA > matchesB ? "a" : "b";
     else if (setsA !== setsB) leader = setsA > setsB ? "a" : "b";
     else if (ballsA !== ballsB) leader = ballsA > ballsB ? "a" : "b";
-
-    return { matchesA, matchesB, completed, live, setsA, setsB, ballsA, ballsB, leader, allDone: completed === 6 };
+    return { matchesA, matchesB, setsA, setsB, ballsA, ballsB, completed, live, total, leader, allDone: total > 0 && completed === total };
   }
 
-  function computePlayerStats() {
-    const preset = getPreset();
+  function computePlayerStatsForGroups(groups) {
     const map = new Map();
+    const multiGroup = getGroups().length >= 2;
+    for (const g of groups) {
+      const gtag = getGroupShortTag(g);
+      const ensure = (side, slot) => {
+        const key = `${g.id}-${side}-${slot}`;
+        if (!map.has(key)) {
+          const p = getPlayer(g, side, slot);
+          map.set(key, {
+            key,
+            groupId: g.id,
+            groupTag: gtag,
+            multiGroup,
+            side,
+            slot,
+            code: `${side === "a" ? "A" : "B"}${slot}`,
+            name: getPlayerName(g, side, slot),
+            team: side === "a" ? state.meta.teamA : state.meta.teamB,
+            dupr: normalizeDuprValue(p.dupr),
+            played: 0, won: 0, setsWon: 0, setsLost: 0, ballsFor: 0, ballsAgainst: 0
+          });
+        }
+        return map.get(key);
+      };
+      for (let i = 1; i <= getPlayerCount(g, "a"); i++) ensure("a", i);
+      for (let i = 1; i <= getPlayerCount(g, "b"); i++) ensure("b", i);
 
-    const addPlayer = (side, slot) => {
-      const p = getPlayer(side, slot);
-      const key = `${side}-${slot}`;
-      map.set(key, {
-        key,
-        side,
-        slot,
-        code: `${side === "a" ? "A" : "B"}${slot}`,
-        name: getPlayerName(side, slot),
-        dupr: p.dupr || "",
-        team: side === "a" ? state.meta.teamA : state.meta.teamB,
-        played: 0,
-        won: 0,
-        setsWon: 0,
-        setsLost: 0,
-        ballsFor: 0,
-        ballsAgainst: 0
-      });
-    };
-
-    for (let i = 1; i <= preset.playerCount; i++) {
-      addPlayer("a", i);
-      addPlayer("b", i);
+      for (const m of g.matches) {
+        const st = computeMatchStats(m);
+        if (!st.playedSets && m.status !== "final") continue;
+        for (const s of m.a) {
+          const p = ensure("a", s);
+          if (m.status === "final") { p.played++; if (st.winner === "a") p.won++; }
+          p.setsWon += st.setsA; p.setsLost += st.setsB; p.ballsFor += st.ballsA; p.ballsAgainst += st.ballsB;
+        }
+        for (const s of m.b) {
+          const p = ensure("b", s);
+          if (m.status === "final") { p.played++; if (st.winner === "b") p.won++; }
+          p.setsWon += st.setsB; p.setsLost += st.setsA; p.ballsFor += st.ballsB; p.ballsAgainst += st.ballsA;
+        }
+      }
     }
-
-    preset.pairings.forEach((pair, idx) => {
-      const match = state.matches[idx];
-      if (!match) return;
-      const st = computeMatchStats(match);
-      if (match.status !== "final" && st.playedSets === 0) return;
-
-      pair.a.forEach((slot) => {
-        const p = map.get(`a-${slot}`);
-        if (!p) return;
-        if (match.status === "final") {
-          p.played++;
-          if (st.winner === "a") p.won++;
-        }
-        p.setsWon += st.setsA;
-        p.setsLost += st.setsB;
-        p.ballsFor += st.ballsA;
-        p.ballsAgainst += st.ballsB;
-      });
-      pair.b.forEach((slot) => {
-        const p = map.get(`b-${slot}`);
-        if (!p) return;
-        if (match.status === "final") {
-          p.played++;
-          if (st.winner === "b") p.won++;
-        }
-        p.setsWon += st.setsB;
-        p.setsLost += st.setsA;
-        p.ballsFor += st.ballsB;
-        p.ballsAgainst += st.ballsA;
-      });
-    });
-
-    return Array.from(map.values()).sort((x, y) => {
-      if (y.won !== x.won) return y.won - x.won;
-      const sd = (y.setsWon - y.setsLost) - (x.setsWon - x.setsLost);
-      if (sd !== 0) return sd;
-      const bd = (y.ballsFor - y.ballsAgainst) - (x.ballsFor - x.ballsAgainst);
-      if (bd !== 0) return bd;
-      return x.code.localeCompare(y.code);
-    });
+    return [...map.values()];
   }
 
   /* Sliding thumb geometry (GPU translateX only) */
@@ -701,42 +758,38 @@
 
   /* Server API Helpers */
   async function apiFetch(url, opts = {}) {
-    const res = await fetch(url, {
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
-      ...opts
-    });
+    const res = await fetch(url, { credentials: "same-origin", headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, ...opts });
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok, status: res.status, data };
   }
 
   async function refreshSessionAndState(silent = false) {
-    try {
-      const [authRes, stateRes] = await Promise.all([
-        apiFetch("/api/auth"),
-        apiFetch("/api/state")
-      ]);
-      if (authRes.ok && authRes.data.role) {
-        authRole = authRes.data.role;
-      }
-      if (stateRes.ok && stateRes.data.state) {
-        const incoming = stateRes.data.state;
-        const revChanged = incoming.rev !== state.rev;
-        if (!silent || (revChanged && !adminDirty && !$("scoreModal").classList.contains("open"))) {
-          state = incoming;
-          renderAll();
+    const prevRev = state.rev;
+    const [authRes, stateRes] = await Promise.all([apiFetch("/api/auth"), apiFetch("/api/state")]);
+    if (authRes.ok && authRes.data.role) authRole = authRes.data.role;
+    if (stateRes.ok && stateRes.data.state) {
+      const incoming = stateRes.data.state;
+      const shouldSkip = adminDirty && activeView === "lineup" && authRole === "admin";
+      if (!shouldSkip && !modalMatchId) {
+        state = incoming;
+        if (activeGroupId !== "all" && !getGroups().some((g) => g.id === activeGroupId)) activeGroupId = "all";
+        if (!getGroups().some((g) => g.id === adminGroupId)) adminGroupId = getGroups()[0].id;
+        renderAll();
+        if (silent && prevRev > 0 && incoming.rev > prevRev) {
+          showToast(t("toastRemoteUpdated"));
         }
+      } else if (!silent) {
+        applyRoleClass();
       }
-    } catch {
-      if (!silent) showToast(t("authNetworkErr"));
+    } else if (!silent) {
+      applyRoleClass();
     }
   }
 
-  /* Role UI Application */
+  /* Role UI */
   function applyRoleClass() {
     document.body.classList.remove("role-viewer", "role-scorer", "role-admin");
     document.body.classList.add(`role-${authRole}`);
-
     const roleBtn = $("roleAuthBtn");
     roleBtn.classList.remove("is-scorer", "is-admin");
     if (authRole === "scorer") {
@@ -754,21 +807,12 @@
       roleBtn.title = t("loginBtn");
       roleBtn.setAttribute("aria-label", t("loginBtn"));
     }
-
-    const scoreBtn = $("scoreActionBtn");
-    if (scoreBtn) {
-      scoreBtn.style.display = authRole === "scorer" ? "" : "none";
-    }
+    if ($("scoreActionBtn")) $("scoreActionBtn").style.display = authRole === "scorer" ? "" : "none";
   }
 
   function applyI18nStatic() {
     document.documentElement.lang = prefs.lang;
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const key = el.dataset.i18n;
-      el.textContent = key === "winForfeitA" || key === "winForfeitB"
-        ? t(key, { t: state.rules.target })
-        : t(key);
-    });
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll(".lang-btn").forEach((btn) => {
       const isActive = btn.dataset.lang === prefs.lang;
       btn.classList.toggle("active", isActive);
@@ -780,6 +824,28 @@
     document.documentElement.setAttribute("data-theme", prefs.theme === "dark" ? "dark" : "light");
   }
 
+  /* Group Switcher Bar (hidden cleanly when only 1 group exists!) */
+  function renderGroupBar() {
+    const bar = $("groupBar");
+    if (!bar) return;
+    const groups = getGroups();
+    if (groups.length < 2 || (activeView === "lineup" && authRole === "admin")) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    const cur = activeView === "lineup" ? adminGroupId : activeGroupId;
+    const tabs = [];
+    if (activeView !== "lineup") {
+      tabs.push(`<button type="button" role="tab" aria-selected="${cur === "all"}" class="group-tab ${cur === "all" ? "active" : ""}" data-select-group="all">${t("groupAll")}</button>`);
+    }
+    for (const g of groups) {
+      tabs.push(`<button type="button" role="tab" aria-selected="${cur === g.id}" class="group-tab ${cur === g.id ? "active" : ""}" data-select-group="${escapeHtml(g.id)}">${escapeHtml(g.name)}</button>`);
+    }
+    bar.innerHTML = tabs.join("");
+  }
+
   function renderHeaderMeta() {
     const parts = [];
     if (state.meta.date) {
@@ -787,20 +853,28 @@
       parts.push(d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : state.meta.date);
     }
     if (state.meta.time) parts.push(state.meta.time);
-    if (state.meta.klasse) parts.push(state.meta.klasse + (state.meta.staffel ? ` ${state.meta.staffel}` : ""));
     $("heroLocationName").textContent = state.meta.location || "Dietzenbach";
     $("heroMetaRow").textContent = parts.join(" · ");
-    $("heroFormatTag").textContent = state.preset === "liga4" ? t("formatLigaTag") : t("formatFriendlyTag");
+
+    const groups = getVisibleGroups();
+    const courts = getActiveCourts(groups);
+    const totalA = groups.reduce((acc, g) => acc + getPlayerCount(g, "a"), 0);
+    const totalB = groups.reduce((acc, g) => acc + getPlayerCount(g, "b"), 0);
+    const playerLabel = totalA === totalB ? `${totalA} ${t("colPlayer")}` : `${totalA} vs ${totalB}`;
+    $("heroFormatTag").textContent = groups.length > 1
+      ? `${groups.length} ${prefs.lang === "vi" ? "bảng" : "Gruppen"} · ${courts.length} Courts`
+      : `${playerLabel} · ${courts.length} ${courts.length === 1 ? "Court" : "Courts"}`;
   }
 
   function renderScoreboard() {
-    const sum = computeTieSummary();
+    const groups = getVisibleGroups();
+    const sum = computeSummaryForGroups(groups);
     $("heroNameA").textContent = state.meta.teamA || "Mannschaft A";
     $("heroNameB").textContent = state.meta.teamB || "Mannschaft B";
     const showDupr = state.showDupr !== false;
     document.body.classList.toggle("hide-dupr", !showDupr);
-    const da = getTeamAvgDupr("a");
-    const db = getTeamAvgDupr("b");
+    const da = getAvgDuprAcross(groups, "a");
+    const db = getAvgDuprAcross(groups, "b");
     $("heroDuprA").textContent = showDupr && da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
     $("heroDuprB").textContent = showDupr && db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
 
@@ -809,46 +883,33 @@
     $("heroMatchesA").classList.toggle("is-leading", sum.matchesA > sum.matchesB);
     $("heroMatchesB").classList.toggle("is-leading", sum.matchesB > sum.matchesA);
 
-    $("statMatchesDone").textContent = `${sum.completed} / 6`;
+    $("statMatchesDone").textContent = `${sum.completed} / ${sum.total}`;
     $("statSets").textContent = `${sum.setsA} : ${sum.setsB}`;
     $("statBalls").textContent = `${sum.ballsA} : ${sum.ballsB}`;
-    if ($("mStatMatchesDone")) $("mStatMatchesDone").textContent = `${sum.completed} / 6`;
+    if ($("mStatMatchesDone")) $("mStatMatchesDone").textContent = `${sum.completed} / ${sum.total}`;
     if ($("mStatSets")) $("mStatSets").textContent = `${sum.setsA} : ${sum.setsB}`;
     if ($("mStatBalls")) $("mStatBalls").textContent = `${sum.ballsA} : ${sum.ballsB}`;
 
+    const courts = getActiveCourts(groups);
     const liveBadge = $("liveCourtsBadge");
     if (liveBadge) {
       liveBadge.classList.remove("is-live", "is-done");
-      if (sum.allDone) {
-        liveBadge.textContent = t("stateDone");
-        liveBadge.classList.add("is-done");
-      } else if (sum.live > 0) {
-        liveBadge.textContent = `${t("stateLive")} · ${sum.live} ${sum.live === 1 ? "Court" : "Courts"}`;
-        liveBadge.classList.add("is-live");
-      } else {
-        liveBadge.textContent = "2 Courts";
-      }
+      if (sum.allDone) { liveBadge.textContent = t("stateDone"); liveBadge.classList.add("is-done"); }
+      else if (sum.live > 0) { liveBadge.textContent = `${t("stateLive")} · ${sum.live} ${sum.live === 1 ? "Court" : "Courts"}`; liveBadge.classList.add("is-live"); }
+      else { liveBadge.textContent = `${courts.length} ${courts.length === 1 ? "Court" : "Courts"}`; }
     }
 
     const stateTag = $("heroStateTag");
     stateTag.classList.remove("is-live", "is-done");
-    if (sum.allDone) {
-      stateTag.textContent = t("stateDone");
-      stateTag.classList.add("is-done");
-    } else if (sum.live > 0 || sum.completed > 0) {
-      stateTag.textContent = sum.live > 0 ? `${t("stateLive")} (${sum.live})` : t("stateLive");
-      stateTag.classList.add("is-live");
-    } else {
-      stateTag.textContent = t("stateOpen");
-    }
+    if (sum.allDone) { stateTag.textContent = t("stateDone"); stateTag.classList.add("is-done"); }
+    else if (sum.live > 0 || sum.completed > 0) { stateTag.textContent = sum.live > 0 ? `${t("stateLive")} (${sum.live})` : t("stateLive"); stateTag.classList.add("is-live"); }
+    else stateTag.textContent = t("stateOpen");
 
     const winEl = $("statWinner");
     winEl.classList.remove("is-team-a", "is-team-b");
-    if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) {
-      winEl.textContent = t("noDataYet");
-    } else if (!sum.leader) {
-      winEl.textContent = t("tieLabel");
-    } else {
+    if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) winEl.textContent = t("noDataYet");
+    else if (!sum.leader) winEl.textContent = t("tieLabel");
+    else {
       const name = sum.leader === "a" ? state.meta.teamA : state.meta.teamB;
       winEl.textContent = sum.allDone ? `${t("winnerPrefix")}: ${name}` : `${name} ${t("leadsSuffix")}`;
       winEl.classList.add(sum.leader === "a" ? "is-team-a" : "is-team-b");
@@ -860,22 +921,24 @@
       : t("ruleSummaryBo3", { t: r.target, w: r.winBy, m: r.maxPoints, capMinus: r.maxPoints - 1 });
   }
 
-  function renderMobileCourtStrip() {
+  function renderMobileCourtStrip(groups) {
     const strip = $("mobileCourtStrip");
     if (!strip) return;
-    const preset = getPreset();
-    strip.innerHTML = [1, 2].map((courtNo) => {
-      const courtPairs = preset.pairings.filter((p) => p.court === courtNo);
-      const livePair = courtPairs.find((p) => state.matches[p.id - 1]?.status === "live");
-      const openPair = courtPairs.find((p) => state.matches[p.id - 1]?.status !== "final");
-      const activePair = livePair || openPair || courtPairs[courtPairs.length - 1];
-      const m = activePair ? state.matches[activePair.id - 1] : null;
-      const st = m ? computeMatchStats(m) : { playedSets: 0, setsA: 0, setsB: 0 };
-      const dotCls = m?.status === "live" ? "is-live" : m?.status === "final" ? "is-final" : "";
+    const courts = getActiveCourts(groups);
+    strip.classList.toggle("is-many", courts.length > 2);
+    strip.style.gridTemplateColumns = courts.length <= 2 ? `repeat(${Math.max(1, courts.length)}, minmax(0, 1fr))` : "";
+
+    strip.innerHTML = courts.map((courtNo) => {
+      const entries = [];
+      for (const g of groups) for (const m of g.matches) if (m.court === courtNo) entries.push({ g, m });
+      const liveE = entries.find((x) => x.m.status === "live");
+      const openE = entries.find((x) => x.m.status !== "final");
+      const active = liveE || openE || entries[entries.length - 1];
+      const st = active ? computeMatchStats(active.m) : { playedSets: 0, setsA: 0, setsB: 0 };
+      const dotCls = active?.m.status === "live" ? "is-live" : active?.m.status === "final" ? "is-final" : "";
       const activeCls = courtFilter === String(courtNo) ? "is-selected" : "";
-      const subText = activePair
-        ? `R${activePair.round} · ${t("matchLabel")} ${activePair.id}${st.playedSets ? ` · ${st.setsA}:${st.setsB}` : ""}`
-        : "";
+      const gTag = getGroups().length >= 2 && active ? `${getGroupShortTag(active.g)} · ` : "";
+      const subText = active ? `${gTag}R${active.m.round}${st.playedSets ? ` · ${st.setsA}:${st.setsB}` : ""}` : "";
       return `
         <button type="button" class="mcs-item ${activeCls}" data-mcs-court="${courtNo}" aria-label="Court ${courtNo}">
           <span class="mcs-top">
@@ -889,96 +952,108 @@
   }
 
   function renderMatchesList() {
-    const preset = getPreset();
-    const maxSets = getMaxSets();
+    const groups = getVisibleGroups();
+    const courts = getActiveCourts(groups);
+    if (courtFilter !== "all" && !courts.includes(Number(courtFilter))) courtFilter = "all";
+
+    const pillsEl = $("courtFilterPills");
+    if (pillsEl) {
+      pillsEl.innerHTML = [
+        `<button type="button" class="court-pill ${courtFilter === "all" ? "active" : ""}" data-court-filter="all">${t("filterAll")}</button>`,
+        ...courts.map((c) => `<button type="button" class="court-pill ${courtFilter === String(c) ? "active" : ""}" data-court-filter="${c}">Court ${c}</button>`)
+      ].join("");
+    }
+    renderMobileCourtStrip(groups);
+
     const canScore = authRole === "scorer";
+    const showDupr = state.showDupr !== false;
+    const maxSets = getMaxSets();
+    const multiGroup = groups.length > 1;
 
-    document.querySelectorAll('[data-seg="court"] .seg-tab').forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.courtFilter === courtFilter);
-    });
-    positionSegThumb(document.querySelector('[data-seg="court"]'), false);
-    renderMobileCourtStrip();
+    $("matchesList").innerHTML = groups.map((g) => {
+      const rounds = [...new Set(g.matches.map((m) => m.round))].sort((a, b) => a - b);
+      const groupSum = computeSummaryForGroups([g]);
+      const groupHead = multiGroup
+        ? `<div class="group-section-head"><span class="group-section-title">${escapeHtml(g.name)}</span><span class="group-section-meta tabular">${groupSum.matchesA} : ${groupSum.matchesB} · ${groupSum.completed}/${groupSum.total}</span></div>`
+        : "";
 
-    const rounds = [1, 2, 3];
-    $("matchesList").innerHTML = rounds.map((roundNo) => {
-      const roundMatches = preset.pairings.filter((p) => p.round === roundNo && (courtFilter === "all" || String(p.court) === courtFilter));
-      if (!roundMatches.length) return "";
-      const roundLive = roundMatches.some((pair) => state.matches[pair.id - 1]?.status === "live");
-      const roundAllDone = roundMatches.every((pair) => state.matches[pair.id - 1]?.status === "final");
-      const roundBadgeCls = roundLive ? "round-badge is-live" : roundAllDone ? "round-badge is-done" : "round-badge";
-      const roundBadgeText = roundLive ? t("stateLive") : roundAllDone ? t("stateDone") : t("stateOpen");
+      const roundsHtml = rounds.map((roundNo) => {
+        const roundMatches = g.matches.filter((m) => m.round === roundNo && (courtFilter === "all" || String(m.court) === courtFilter));
+        if (!roundMatches.length) return "";
+        const roundLive = roundMatches.some((m) => m.status === "live");
+        const roundAllDone = roundMatches.every((m) => m.status === "final");
+        const roundBadgeCls = roundLive ? "round-badge is-live" : roundAllDone ? "round-badge is-done" : "round-badge";
+        const roundBadgeText = roundLive ? t("stateLive") : roundAllDone ? t("stateDone") : t("stateOpen");
 
-      const cardsHtml = roundMatches.map((pair) => {
-        const m = state.matches[pair.id - 1];
-        const st = computeMatchStats(m);
-        const duprA = getPairAvgDupr("a", pair.a);
-        const duprB = getPairAvgDupr("b", pair.b);
-        const cardCls = ["court-card", canScore ? "is-interactive" : "is-readonly"];
-        if (m.status === "live") cardCls.push("is-live");
-        if (m.status === "final") cardCls.push("is-final");
+        const cardsHtml = roundMatches.map((m) => {
+          const st = computeMatchStats(m);
+          const duprA = getPairAvgDupr(g, "a", m.a);
+          const duprB = getPairAvgDupr(g, "b", m.b);
+          const cardCls = ["court-card", canScore ? "is-interactive" : "is-readonly"];
+          if (m.status === "live") cardCls.push("is-live");
+          if (m.status === "final") cardCls.push("is-final");
 
-        const setChips = [];
-        for (let i = 0; i < maxSets; i++) {
-          const s = m.sets[i];
-          if (s && s.a !== null && s.b !== null) {
-            const check = validateSetScore(s.a, s.b);
-            const cls = check.valid && !check.empty ? (check.winner === "a" ? "is-a" : "is-b") : "";
-            setChips.push(`<span class="set-chip ${cls}">${s.a}:${s.b}</span>`);
+          const setChips = [];
+          for (let i = 0; i < maxSets; i++) {
+            const s = m.sets[i];
+            if (s && s.a !== null && s.b !== null) {
+              const check = validateSetScore(s.a, s.b);
+              const cls = check.valid && !check.empty ? (check.winner === "a" ? "is-a" : "is-b") : "";
+              setChips.push(`<span class="set-chip ${cls}">${s.a}:${s.b}</span>`);
+            }
           }
-        }
+          const statusCls = m.status === "final" ? "is-final" : m.status === "live" ? "is-live" : "";
+          const statusText = m.status === "final" ? t("statusFinal") : m.status === "live" ? t("statusLive") : t("statusScheduled");
+          const metaA = [getPairCode("a", m.a), showDupr && duprA !== null ? `DUPR ${duprA.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+          const metaB = [getPairCode("b", m.b), showDupr && duprB !== null ? `DUPR ${duprB.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+          const leadA = st.playedSets && st.setsA >= st.setsB;
+          const leadB = st.playedSets && st.setsB >= st.setsA;
 
-        const showDupr = state.showDupr !== false;
-        const statusCls = m.status === "final" ? "is-final" : m.status === "live" ? "is-live" : "";
-        const statusText = m.status === "final" ? t("statusFinal") : m.status === "live" ? t("statusLive") : t("statusScheduled");
-        const metaA = [getPairCode("a", pair.a), showDupr && duprA !== null ? `DUPR ${duprA.toFixed(2)}` : ""].filter(Boolean).join(" · ");
-        const metaB = [getPairCode("b", pair.b), showDupr && duprB !== null ? `DUPR ${duprB.toFixed(2)}` : ""].filter(Boolean).join(" · ");
-        const leadA = st.playedSets && st.setsA >= st.setsB;
-        const leadB = st.playedSets && st.setsB >= st.setsA;
+          return `
+            <button type="button" class="${cardCls.join(" ")}" data-open-group="${escapeHtml(g.id)}" data-open-match="${m.id}" aria-label="${escapeHtml(g.name)} ${t("matchLabel")} ${m.id} Court ${m.court}">
+              <div class="court-card-head">
+                <span class="court-tag">Court ${m.court} · ${t("matchLabel")} ${m.id}</span>
+                <span class="status-tag ${statusCls}">${statusText}</span>
+              </div>
+              <div class="court-team-rows">
+                <div class="court-team-row ${st.winner === "a" ? "is-winner-a" : ""} ${leadA ? "is-leading" : ""}">
+                  <div class="court-team-left">
+                    <span class="court-duo">${escapeHtml(getPairDisplay(g, "a", m.a, m))}</span>
+                    <span class="court-duo-meta tabular">${metaA}</span>
+                  </div>
+                  <span class="court-sets-num">${st.playedSets ? st.setsA : "–"}</span>
+                </div>
+                <div class="court-team-row ${st.winner === "b" ? "is-winner-b" : ""} ${leadB ? "is-leading" : ""}">
+                  <div class="court-team-left">
+                    <span class="court-duo">${escapeHtml(getPairDisplay(g, "b", m.b, m))}</span>
+                    <span class="court-duo-meta tabular">${metaB}</span>
+                  </div>
+                  <span class="court-sets-num">${st.playedSets ? st.setsB : "–"}</span>
+                </div>
+              </div>
+              ${(setChips.length || canScore) ? `
+              <div class="court-card-foot tabular">
+                <span class="match-set-chips">${setChips.join("")}</span>
+                ${canScore ? `<span class="court-action-hint">${t("tapToScore")}</span>` : ""}
+              </div>` : ""}
+            </button>
+          `;
+        }).join("");
 
         return `
-          <button type="button" class="${cardCls.join(" ")}" data-open-match="${m.id}" aria-label="${t("matchLabel")} ${m.id} Court ${pair.court}">
-            <div class="court-card-head">
-              <span class="court-tag">Court ${pair.court} · ${t("matchLabel")} ${m.id}</span>
-              <span class="status-tag ${statusCls}">${statusText}</span>
+          <div class="round-group">
+            <div class="round-header">
+              <span class="round-title">${t("roundLabel")} ${roundNo}</span>
+              <span class="${roundBadgeCls}">${roundBadgeText}</span>
             </div>
-
-            <div class="court-team-rows">
-              <div class="court-team-row ${st.winner === "a" ? "is-winner-a" : ""} ${leadA ? "is-leading" : ""}">
-                <div class="court-team-left">
-                  <span class="court-duo">${escapeHtml(getPairDisplay("a", pair.a))}</span>
-                  <span class="court-duo-meta tabular">${metaA}</span>
-                </div>
-                <span class="court-sets-num">${st.playedSets ? st.setsA : "–"}</span>
-              </div>
-              <div class="court-team-row ${st.winner === "b" ? "is-winner-b" : ""} ${leadB ? "is-leading" : ""}">
-                <div class="court-team-left">
-                  <span class="court-duo">${escapeHtml(getPairDisplay("b", pair.b))}</span>
-                  <span class="court-duo-meta tabular">${metaB}</span>
-                </div>
-                <span class="court-sets-num">${st.playedSets ? st.setsB : "–"}</span>
-              </div>
+            <div class="courts-grid ${courtFilter !== "all" || roundMatches.length === 1 ? "is-single-court" : ""}">
+              ${cardsHtml}
             </div>
-
-            ${(setChips.length || canScore) ? `
-            <div class="court-card-foot tabular">
-              <span class="match-set-chips">${setChips.join("")}</span>
-              ${canScore ? `<span class="court-action-hint">${t("tapToScore")}</span>` : ""}
-            </div>` : ""}
-          </button>
+          </div>
         `;
       }).join("");
 
-      return `
-        <div class="round-group">
-          <div class="round-header">
-            <span class="round-title">${t("roundLabel")} ${roundNo}</span>
-            <span class="${roundBadgeCls}">${roundBadgeText}</span>
-          </div>
-          <div class="courts-grid ${courtFilter !== "all" ? "is-single-court" : ""}">
-            ${cardsHtml}
-          </div>
-        </div>
-      `;
+      return `${groupHead}${roundsHtml}`;
     }).join("");
   }
 
@@ -986,63 +1061,76 @@
     const isAdmin = authRole === "admin";
     const allowSix = Boolean(state.allowSixPlayers);
     const showDupr = state.showDupr !== false;
-    const sixBtn = $("presetSixBtn");
-    if (sixBtn) sixBtn.hidden = !allowSix;
-    const allowSixChk = $("inputAllowSixPlayers");
-    if (allowSixChk) {
-      allowSixChk.checked = allowSix;
-      allowSixChk.disabled = !isAdmin;
-    }
-    const showDuprChk = $("inputShowDupr");
-    if (showDuprChk) {
-      showDuprChk.checked = showDupr;
-      showDuprChk.disabled = !isAdmin;
-    }
-    if (!allowSix && state.preset === "freundschaft6") {
-      state.preset = "liga4";
-    }
-    const preset = getPreset();
-    const disAttr = isAdmin ? "" : "disabled";
+    const groups = getGroups();
+    const g = getAdminGroup();
+    const multiGroup = groups.length >= 2;
 
-    document.querySelectorAll('[data-seg="preset"] .seg-tab').forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.preset === state.preset);
-      btn.disabled = !isAdmin;
-    });
-    positionSegThumb(document.querySelector('[data-seg="preset"]'), true);
+    // Admin group tabs & DUPR split bar
+    const adminTabsEl = $("adminGroupTabs");
+    if (adminTabsEl) {
+      adminTabsEl.innerHTML = groups.map((gr) => {
+        const cEnd = gr.courtStart + gr.courtCount - 1;
+        const cLabel = gr.courtCount > 1 ? `C${gr.courtStart}–${cEnd}` : `C${gr.courtStart}`;
+        const nA = getPlayerCount(gr, "a"); const nB = getPlayerCount(gr, "b");
+        return `<button type="button" class="group-tab ${gr.id === g.id ? "active" : ""}" data-admin-group="${escapeHtml(gr.id)}">${escapeHtml(gr.name)} (${nA}v${nB} · ${cLabel})</button>`;
+      }).join("");
+    }
+    if ($("adminGroupTools")) $("adminGroupTools").hidden = !multiGroup;
+    if ($("addGroupBtn")) $("addGroupBtn").disabled = !isAdmin || groups.length >= MAX_GROUPS;
 
-    const setField = (id, val) => {
-      const el = $(id);
-      if (el) {
-        el.value = val;
-        el.disabled = !isAdmin;
-      }
-    };
+    // Global toggles & meta
+    $("inputAllowSixPlayers").checked = allowSix;
+    $("inputAllowSixPlayers").disabled = !isAdmin;
+    $("inputShowDupr").checked = showDupr;
+    $("inputShowDupr").disabled = !isAdmin;
+
+    const setField = (id, val) => { const el = $(id); if (el) { el.value = val; el.disabled = !isAdmin; } };
     setField("inputTeamA", state.meta.teamA);
     setField("inputTeamB", state.meta.teamB);
     setField("inputDate", state.meta.date);
     setField("inputTime", state.meta.time);
     setField("inputLocation", state.meta.location);
-    setField("inputKlasse", state.meta.klasse);
-    setField("inputStaffel", state.meta.staffel);
 
-    $("fieldKlasse").style.display = state.preset === "liga4" ? "" : "none";
-    $("fieldStaffel").style.display = state.preset === "liga4" ? "" : "none";
+    // Active group format settings
+    $("groupFormatHeading").textContent = multiGroup ? `${t("presetTitle")} · ${g.name}` : t("presetTitle");
+    $("groupFormatBadge").textContent = g.preset === "liga4" ? "4 Spieler" : g.preset === "freundschaft6" ? "6 Spieler" : `${g.playerCountA} vs ${g.playerCountB}`;
+    if ($("presetSixBtn")) $("presetSixBtn").hidden = !allowSix;
+    document.querySelectorAll("#presetPills [data-preset]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === g.preset);
+      btn.disabled = !isAdmin;
+    });
+    if ($("fieldGroupName")) $("fieldGroupName").hidden = !multiGroup;
+    setField("inputGroupName", g.name);
+    setField("inputCourtCount", String(g.courtCount));
+    setField("inputCourtStart", String(g.courtStart));
 
+    const isCustom = g.preset === "custom";
+    ["fieldPlayerCountA", "fieldPlayerCountB", "fieldMatchesPerPlayer", "customGenBar"].forEach((id) => {
+      if ($(id)) $(id).hidden = !isCustom;
+    });
+    setField("inputPlayerCountA", String(g.playerCountA));
+    setField("inputPlayerCountB", String(g.playerCountB));
+    setField("inputMatchesPerPlayer", String(g.matchesPerPlayer || 3));
+    if ($("customGenHint")) $("customGenHint").textContent = `${g.matches.length} ${t("statMatches")}`;
+
+    // Roster titles
     $("rosterTitleA").textContent = state.meta.teamA || t("teamALabel");
     $("rosterTitleB").textContent = state.meta.teamB || t("teamBLabel");
-    const da = getTeamAvgDupr("a");
-    const db = getTeamAvgDupr("b");
+    const da = getTeamAvgDupr(g, "a");
+    const db = getTeamAvgDupr(g, "b");
     $("rosterDuprA").textContent = da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
     $("rosterDuprB").textContent = db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
 
+    // READ-ONLY ROSTER (Viewer & Scorer)
     const buildReadonlyRosterCard = (side) => {
       const teamName = side === "a" ? state.meta.teamA : state.meta.teamB;
-      const avg = getTeamAvgDupr(side);
+      const avg = getTeamAvgDupr(g, side);
       const prefix = side === "a" ? "A" : "B";
-      const rows = Array.from({ length: preset.playerCount }, (_, i) => {
-        const p = getPlayer(side, i + 1);
+      const count = getPlayerCount(g, side);
+      const rows = Array.from({ length: count }, (_, i) => {
+        const p = getPlayer(g, side, i + 1);
         return `
-          <tr>
+          <tr style="${p.active === false ? "opacity:0.5" : ""}">
             <td><span class="${side === "a" ? "cell-team-a" : "cell-team-b"}">${prefix}${i + 1}</span></td>
             <td class="num">${escapeHtml(p.pos || "–")}</td>
             <td><strong>${escapeHtml(p.name || `${t("playerFallback")} ${i + 1}`)}</strong></td>
@@ -1053,18 +1141,13 @@
       return `
         <div class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">${escapeHtml(teamName)}</h2>
+            <h2 class="panel-title">${escapeHtml(teamName)}${multiGroup ? ` · ${escapeHtml(g.name)}` : ""}</h2>
             ${showDupr && avg !== null ? `<span class="panel-sub tabular">Ø DUPR ${avg.toFixed(2)}</span>` : ""}
           </div>
           <div class="table-wrap">
             <table class="data-table tabular" style="min-width:0">
               <thead>
-                <tr>
-                  <th>#</th>
-                  <th class="num">Pos.</th>
-                  <th>${t("colPlayer")}</th>
-                  ${showDupr ? `<th class="num">DUPR</th>` : ""}
-                </tr>
+                <tr><th>#</th><th class="num">Pos.</th><th>${t("colPlayer")}</th>${showDupr ? `<th class="num">DUPR</th>` : ""}</tr>
               </thead>
               <tbody>${rows}</tbody>
             </table>
@@ -1072,35 +1155,39 @@
         </div>
       `;
     };
-
     const roMetaItems = [
       state.meta.date ? `<span><strong>${t("dateLabel")}:</strong> ${escapeHtml(state.meta.date.split("-").reverse().join("."))}</span>` : "",
-      state.meta.location ? `<span><strong>${t("locationLabel")}:</strong> ${escapeHtml(state.meta.location)}</span>` : "",
-      state.meta.klasse ? `<span><strong>${t("klasseLabel")}:</strong> ${escapeHtml(state.meta.klasse)}${state.meta.staffel ? ` ${escapeHtml(state.meta.staffel)}` : ""}</span>` : ""
+      state.meta.location ? `<span><strong>${t("locationLabel")}:</strong> ${escapeHtml(state.meta.location)}</span>` : ""
     ].filter(Boolean);
-
-    const roContainer = $("lineupReadonlyView");
-    if (roContainer) {
-      roContainer.innerHTML = `
+    if ($("lineupReadonlyView")) {
+      $("lineupReadonlyView").innerHTML = `
         ${roMetaItems.length ? `<div class="panel"><div class="panel-body"><div class="readonly-meta-strip">${roMetaItems.join("")}</div></div></div>` : ""}
-        <div class="roster-grid">
-          ${buildReadonlyRosterCard("a")}
-          ${buildReadonlyRosterCard("b")}
-        </div>
+        <div class="roster-grid">${buildReadonlyRosterCard("a")}${buildReadonlyRosterCard("b")}</div>
       `;
     }
 
+    // ADMIN ROSTER EDITOR (with Active checkbox & Move-to-other-group button)
+    const otherGroup = groups.find((gr) => gr.id !== g.id) || null;
     const buildRoster = (side, container) => {
-      const list = side === "a" ? state.playersA : state.playersB;
+      const count = getPlayerCount(g, side);
+      const list = side === "a" ? g.playersA : g.playersB;
       const prefix = side === "a" ? "A" : "B";
-      container.innerHTML = Array.from({ length: preset.playerCount }, (_, i) => {
-        const p = list[i] || { slot: i + 1, pos: String(i + 1), name: "", dupr: "" };
+      const dis = isAdmin ? "" : "disabled";
+      container.innerHTML = Array.from({ length: count }, (_, i) => {
+        const p = list[i] || { slot: i + 1, pos: String(i + 1), name: "", dupr: "", active: true };
+        const moveBtn = isAdmin && otherGroup
+          ? `<button type="button" class="roster-move-btn" title="→ ${escapeHtml(otherGroup.name)}" data-move-side="${side}" data-move-idx="${i}">→${getGroupShortTag(otherGroup)}</button>`
+          : "";
         return `
-          <div class="roster-row is-${side}">
+          <div class="roster-row is-${side} ${p.active === false ? "is-paused" : ""}">
             <span class="roster-code tabular">${prefix}${i + 1}</span>
-            <input type="text" class="roster-pos tabular" ${disAttr} data-player-side="${side}" data-player-idx="${i}" data-player-field="pos" value="${escapeHtml(p.pos)}" placeholder="Pos." maxlength="6" aria-label="${prefix}${i + 1} Position" />
-            <input type="text" ${disAttr} data-player-side="${side}" data-player-idx="${i}" data-player-field="name" value="${escapeHtml(p.name)}" placeholder="${t("playerFallback")} ${i + 1}" maxlength="40" aria-label="${prefix}${i + 1} Name" />
-            <input type="text" class="roster-dupr tabular" ${disAttr} inputmode="decimal" data-player-side="${side}" data-player-idx="${i}" data-player-field="dupr" value="${escapeHtml(p.dupr)}" placeholder="3.50" maxlength="5" aria-label="${prefix}${i + 1} DUPR" />
+            <input type="text" class="roster-pos tabular" ${dis} data-player-side="${side}" data-player-idx="${i}" data-player-field="pos" value="${escapeHtml(p.pos)}" placeholder="Pos." maxlength="6" aria-label="${prefix}${i + 1} Position" />
+            <input type="text" ${dis} data-player-side="${side}" data-player-idx="${i}" data-player-field="name" value="${escapeHtml(p.name)}" placeholder="${t("playerFallback")} ${i + 1}" maxlength="40" aria-label="${prefix}${i + 1} Name" />
+            <input type="text" class="roster-dupr tabular" ${dis} inputmode="decimal" data-player-side="${side}" data-player-idx="${i}" data-player-field="dupr" value="${escapeHtml(p.dupr)}" placeholder="3.50" maxlength="5" aria-label="${prefix}${i + 1} DUPR" />
+            <div class="roster-act-cell">
+              <input type="checkbox" class="roster-act-chk" ${dis} ${p.active !== false ? "checked" : ""} data-player-active-side="${side}" data-player-active-idx="${i}" aria-label="${prefix}${i + 1} Aktiv" title="Aktiv" />
+              ${moveBtn}
+            </div>
           </div>
         `;
       }).join("");
@@ -1108,12 +1195,29 @@
     buildRoster("a", $("rosterListA"));
     buildRoster("b", $("rosterListB"));
 
+    // Rules
     setField("inputSetsToWin", String(state.rules.setsToWin));
     setField("inputTarget", String(state.rules.target));
     setField("inputWinBy", String(state.rules.winBy));
     setField("inputMax", String(state.rules.maxPoints));
     $("inputStrict").checked = Boolean(state.rules.strict);
     $("inputStrict").disabled = !isAdmin;
+
+    // Pairing Preview / Admin inline substitution editor
+    const slotOptions = (side, selectedSlot) => {
+      const count = getPlayerCount(g, side);
+      const pre = side === "a" ? "A" : "B";
+      return Array.from({ length: count }, (_, i) => {
+        const s = i + 1;
+        const p = getPlayer(g, side, s);
+        const label = p.name ? `${pre}${s} ${p.name}` : `${pre}${s}`;
+        return `<option value="${s}" ${s === selectedSlot ? "selected" : ""}>${escapeHtml(label)}</option>`;
+      }).join("");
+    };
+    const courtOptions = (selectedCourt) => {
+      const maxC = Math.max(selectedCourt, g.courtStart + g.courtCount - 1, 4);
+      return Array.from({ length: maxC }, (_, i) => `<option value="${i + 1}" ${i + 1 === selectedCourt ? "selected" : ""}>C${i + 1}</option>`).join("");
+    };
 
     $("pairingPreviewTable").innerHTML = `
       <thead>
@@ -1126,16 +1230,41 @@
         </tr>
       </thead>
       <tbody>
-        ${preset.pairings.map((p) => {
-          const dA = getPairAvgDupr("a", p.a);
-          const dB = getPairAvgDupr("b", p.b);
+        ${g.matches.map((m) => {
+          const dA = getPairAvgDupr(g, "a", m.a);
+          const dB = getPairAvgDupr(g, "b", m.b);
+          if (isAdmin && m.status !== "final") {
+            return `
+              <tr>
+                <td class="num tabular pp-round">R${m.round}</td>
+                <td class="num tabular pp-court">
+                  <select class="pp-edit-select pp-court-sel" data-pp-match="${m.id}" data-pp-field="court" aria-label="Court Spiel ${m.id}">${courtOptions(m.court)}</select>
+                </td>
+                <td class="pp-side pp-side-a" data-side="A">
+                  <div class="pp-edit-pair">
+                    <select class="pp-edit-select" data-pp-match="${m.id}" data-pp-field="a0" aria-label="A Spieler 1">${slotOptions("a", m.a[0])}</select>
+                    <span class="pp-pair-plus">+</span>
+                    <select class="pp-edit-select" data-pp-match="${m.id}" data-pp-field="a1" aria-label="A Spieler 2">${slotOptions("a", m.a[1])}</select>
+                  </div>
+                </td>
+                <td class="num pp-vs">:</td>
+                <td class="pp-side pp-side-b" data-side="B">
+                  <div class="pp-edit-pair">
+                    <select class="pp-edit-select" data-pp-match="${m.id}" data-pp-field="b0" aria-label="B Spieler 1">${slotOptions("b", m.b[0])}</select>
+                    <span class="pp-pair-plus">+</span>
+                    <select class="pp-edit-select" data-pp-match="${m.id}" data-pp-field="b1" aria-label="B Spieler 2">${slotOptions("b", m.b[1])}</select>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }
           return `
             <tr>
-              <td class="num tabular pp-round">R${p.round}</td>
-              <td class="num tabular pp-court">Court ${p.court}</td>
-              <td class="pp-side pp-side-a" data-side="A"><strong>${escapeHtml(getPairDisplay("a", p.a))}</strong> <span class="pp-meta">(${getPairCode("a", p.a)}${showDupr && dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</span></td>
+              <td class="num tabular pp-round">R${m.round}</td>
+              <td class="num tabular pp-court">Court ${m.court}</td>
+              <td class="pp-side pp-side-a" data-side="A"><strong>${escapeHtml(getPairDisplay(g, "a", m.a, m))}</strong> <span class="pp-meta">(${getPairCode("a", m.a)}${showDupr && dA !== null ? ` · Ø ${dA.toFixed(2)}` : ""})</span></td>
               <td class="num pp-vs">:</td>
-              <td class="pp-side pp-side-b" data-side="B"><strong>${escapeHtml(getPairDisplay("b", p.b))}</strong> <span class="pp-meta">(${getPairCode("b", p.b)}${showDupr && dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</span></td>
+              <td class="pp-side pp-side-b" data-side="B"><strong>${escapeHtml(getPairDisplay(g, "b", m.b, m))}</strong> <span class="pp-meta">(${getPairCode("b", m.b)}${showDupr && dB !== null ? ` · Ø ${dB.toFixed(2)}` : ""})</span></td>
             </tr>
           `;
         }).join("")}
@@ -1144,22 +1273,25 @@
   }
 
   function renderProtocolView() {
-    const preset = getPreset();
-    const sum = computeTieSummary();
+    const groups = getVisibleGroups();
+    const multiGroup = getGroups().length >= 2;
+    const sum = computeSummaryForGroups(groups);
     const maxSets = getMaxSets();
+    const showDupr = state.showDupr !== false;
     const canEditProtocol = authRole === "scorer" || authRole === "admin";
 
     const badge = $("protocolWinnerBadge");
     badge.classList.remove("is-a", "is-b");
-    if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) {
-      badge.textContent = t("noDataYet");
-    } else if (!sum.leader) {
-      badge.textContent = t("tieLabel");
-    } else {
+    if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) badge.textContent = t("noDataYet");
+    else if (!sum.leader) badge.textContent = t("tieLabel");
+    else {
       const winnerName = sum.leader === "a" ? state.meta.teamA : state.meta.teamB;
       badge.textContent = `${t("winnerPrefix")}: ${winnerName} (${sum.matchesA}:${sum.matchesB})`;
       badge.classList.add(sum.leader === "a" ? "is-a" : "is-b");
     }
+
+    const allRows = [];
+    for (const g of groups) for (const m of g.matches) allRows.push({ g, m });
 
     $("protocolTable").innerHTML = `
       <thead>
@@ -1175,21 +1307,18 @@
         </tr>
       </thead>
       <tbody>
-        ${preset.pairings.map((pair, idx) => {
-          const m = state.matches[idx];
+        ${allRows.map(({ g, m }) => {
           const st = computeMatchStats(m);
           const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
           const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
-          const fmtSet = (i) => {
-            const s = m.sets[i];
-            return !s || s.a === null || s.b === null ? "–" : `${s.a}:${s.b}`;
-          };
+          const fmtSet = (i) => { const s = m.sets[i]; return !s || s.a === null || s.b === null ? "–" : `${s.a}:${s.b}`; };
+          const gChip = multiGroup ? `<span class="group-chip">${escapeHtml(getGroupShortTag(g))}</span>` : "";
           return `
             <tr class="${st.playedSets ? "has-score" : "is-empty"}">
-              <td class="num pt-id">#${m.id}</td>
-              <td class="num pt-rc">R${pair.round}·C${pair.court}</td>
-              <td class="col-pair pt-pair pt-pair-a ${st.winner === "a" ? "cell-team-a" : ""}" data-side="A">${escapeHtml(getPairDisplay("a", pair.a))}</td>
-              <td class="col-pair pt-pair pt-pair-b ${st.winner === "b" ? "cell-team-b" : ""}" data-side="B">${escapeHtml(getPairDisplay("b", pair.b))}</td>
+              <td class="num pt-id">${gChip}#${m.id}</td>
+              <td class="num pt-rc">R${m.round}·C${m.court}</td>
+              <td class="col-pair pt-pair pt-pair-a ${st.winner === "a" ? "cell-team-a" : ""}" data-side="A">${escapeHtml(getPairDisplay(g, "a", m.a, m))}</td>
+              <td class="col-pair pt-pair pt-pair-b ${st.winner === "b" ? "cell-team-b" : ""}" data-side="B">${escapeHtml(getPairDisplay(g, "b", m.b, m))}</td>
               <td class="num pt-set ${fmtSet(0) === "–" ? "is-empty" : ""}" data-label="S1">${fmtSet(0)}</td>
               ${maxSets > 1 ? `<td class="num pt-set ${fmtSet(1) === "–" ? "is-empty" : ""}" data-label="S2">${fmtSet(1)}</td><td class="num pt-set ${fmtSet(2) === "–" ? "is-empty" : ""}" data-label="S3">${fmtSet(2)}</td>` : ""}
               <td class="num pt-sets ${!st.playedSets ? "is-empty" : ""}" data-label="${t("colSets")}">${st.playedSets ? `${st.setsA}:${st.setsB}` : "–"}</td>
@@ -1208,11 +1337,8 @@
       </tfoot>
     `;
 
-    const showDupr = state.showDupr !== false;
-    if (!showDupr && statsSort.key === "dupr") {
-      statsSort = { key: "order", dir: "asc" };
-    }
-    const rawStats = computePlayerStats().map((p, idx) => ({ ...p, _idx: idx }));
+    if (!showDupr && statsSort.key === "dupr") statsSort = { key: "order", dir: "asc" };
+    const rawStats = computePlayerStatsForGroups(groups).map((p, idx) => ({ ...p, _idx: idx }));
     const mult = statsSort.dir === "asc" ? 1 : -1;
     const stats = [...rawStats].sort((a, b) => {
       const diffA = a.ballsFor - a.ballsAgainst;
@@ -1220,8 +1346,7 @@
       const setDiffA = a.setsWon - a.setsLost;
       const setDiffB = b.setsWon - b.setsLost;
       switch (statsSort.key) {
-        case "player":
-          return mult * a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || (a._idx - b._idx);
+        case "player": return mult * a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || (a._idx - b._idx);
         case "dupr": {
           const da = a.dupr ? Number(a.dupr) : -1;
           const db = b.dupr ? Number(b.dupr) : -1;
@@ -1230,24 +1355,15 @@
           if (db < 0) return -1;
           return mult * (da - db);
         }
-        case "games":
-          return mult * (a.won - b.won || (a.played ? a.won / a.played : 0) - (b.played ? b.won / b.played : 0) || setDiffA - setDiffB || diffA - diffB) || (a._idx - b._idx);
-        case "sets":
-          return mult * (setDiffA - setDiffB || a.setsWon - b.setsWon || diffA - diffB) || (a._idx - b._idx);
-        case "balls":
-          return mult * (a.ballsFor - b.ballsFor || diffA - diffB) || (a._idx - b._idx);
-        case "diff":
-          return mult * (diffA - diffB || a.won - b.won || a.ballsFor - b.ballsFor) || (a._idx - b._idx);
-        default:
-          return a._idx - b._idx;
+        case "games": return mult * (a.won - b.won || (a.played ? a.won / a.played : 0) - (b.played ? b.won / b.played : 0) || setDiffA - setDiffB || diffA - diffB) || (a._idx - b._idx);
+        case "sets": return mult * (setDiffA - setDiffB || a.setsWon - b.setsWon || diffA - diffB) || (a._idx - b._idx);
+        case "balls": return mult * (a.ballsFor - b.ballsFor || diffA - diffB) || (a._idx - b._idx);
+        case "diff": return mult * (diffA - diffB || a.won - b.won || a.ballsFor - b.ballsFor) || (a._idx - b._idx);
+        default: return a._idx - b._idx;
       }
     });
 
-    const sortIcon = (key) => {
-      const active = statsSort.key === key;
-      const cls = active ? `sort-ind is-${statsSort.dir}` : "sort-ind";
-      return `<span class="${cls}" aria-hidden="true"></span>`;
-    };
+    const sortIcon = (key) => `<span class="${statsSort.key === key ? `sort-ind is-${statsSort.dir}` : "sort-ind"}" aria-hidden="true"></span>`;
     const ariaSort = (key) => statsSort.key === key ? (statsSort.dir === "asc" ? "ascending" : "descending") : "none";
 
     $("playerStatsTable").innerHTML = `
@@ -1255,41 +1371,22 @@
         <tr>
           <th class="ps-col-player" aria-sort="${ariaSort(statsSort.key === "dupr" ? "dupr" : "player")}">
             <div class="ps-head-stack">
-              <button type="button" class="sort-btn ${statsSort.key === "player" ? "is-active" : ""}" data-stats-sort="player">
-                <span>${t("colPlayer")}</span>${sortIcon("player")}
-              </button>
-              ${showDupr ? `
-              <button type="button" class="sort-btn sort-sub-btn ${statsSort.key === "dupr" ? "is-active" : ""}" data-stats-sort="dupr">
-                <span>DUPR</span>${sortIcon("dupr")}
-              </button>` : ""}
+              <button type="button" class="sort-btn ${statsSort.key === "player" ? "is-active" : ""}" data-stats-sort="player"><span>${t("colPlayer")}</span>${sortIcon("player")}</button>
+              ${showDupr ? `<button type="button" class="sort-btn sort-sub-btn ${statsSort.key === "dupr" ? "is-active" : ""}" data-stats-sort="dupr"><span>DUPR</span>${sortIcon("dupr")}</button>` : ""}
             </div>
           </th>
-          <th class="num" aria-sort="${ariaSort("games")}">
-            <button type="button" class="sort-btn is-num ${statsSort.key === "games" ? "is-active" : ""}" data-stats-sort="games">
-              <span>${t("colGames")}</span>${sortIcon("games")}
-            </button>
-          </th>
-          <th class="num" aria-sort="${ariaSort("sets")}">
-            <button type="button" class="sort-btn is-num ${statsSort.key === "sets" ? "is-active" : ""}" data-stats-sort="sets">
-              <span>${t("colSets")}</span>${sortIcon("sets")}
-            </button>
-          </th>
-          <th class="num" aria-sort="${ariaSort("balls")}">
-            <button type="button" class="sort-btn is-num ${statsSort.key === "balls" ? "is-active" : ""}" data-stats-sort="balls">
-              <span>${t("printBallsLabel")}</span>${sortIcon("balls")}
-            </button>
-          </th>
-          <th class="num" aria-sort="${ariaSort("diff")}">
-            <button type="button" class="sort-btn is-num ${statsSort.key === "diff" ? "is-active" : ""}" data-stats-sort="diff">
-              <span>${t("colDiff")}</span>${sortIcon("diff")}
-            </button>
-          </th>
+          <th class="num" aria-sort="${ariaSort("games")}"><button type="button" class="sort-btn is-num ${statsSort.key === "games" ? "is-active" : ""}" data-stats-sort="games"><span>${t("colGames")}</span>${sortIcon("games")}</button></th>
+          <th class="num" aria-sort="${ariaSort("sets")}"><button type="button" class="sort-btn is-num ${statsSort.key === "sets" ? "is-active" : ""}" data-stats-sort="sets"><span>${t("colSets")}</span>${sortIcon("sets")}</button></th>
+          <th class="num" aria-sort="${ariaSort("balls")}"><button type="button" class="sort-btn is-num ${statsSort.key === "balls" ? "is-active" : ""}" data-stats-sort="balls"><span>${t("printBallsLabel")}</span>${sortIcon("balls")}</button></th>
+          <th class="num" aria-sort="${ariaSort("diff")}"><button type="button" class="sort-btn is-num ${statsSort.key === "diff" ? "is-active" : ""}" data-stats-sort="diff"><span>${t("colDiff")}</span>${sortIcon("diff")}</button></th>
         </tr>
       </thead>
       <tbody>
         ${stats.map((p) => {
           const diff = p.ballsFor - p.ballsAgainst;
-          const metaBits = [escapeHtml(p.team)];
+          const metaBits = [];
+          if (p.multiGroup) metaBits.push(escapeHtml(p.groupTag));
+          metaBits.push(escapeHtml(p.team));
           if (showDupr && p.dupr) metaBits.push(`DUPR ${escapeHtml(p.dupr)}`);
           return `
             <tr>
@@ -1312,19 +1409,176 @@
       </tbody>
     `;
 
-    const noteText = (state.notes || "").trim();
-    $("inputNotes").value = state.notes || "";
+    // Notes belong to the active single group (or first group in Gesamt)
+    const noteGroup = groups[0];
+    const noteText = (noteGroup?.notes || "").trim();
+    $("inputNotes").value = noteGroup?.notes || "";
     $("inputNotes").disabled = !canEditProtocol;
-    const roNotes = $("readonlyNotesText");
-    if (roNotes) roNotes.textContent = noteText;
-    const notesPanel = $("notesPanel");
-    if (notesPanel) notesPanel.style.display = (canEditProtocol || noteText) ? "" : "none";
+    if ($("readonlyNotesText")) $("readonlyNotesText").textContent = noteText;
+    if ($("notesPanel")) $("notesPanel").style.display = (canEditProtocol || noteText) ? "" : "none";
+  }
+
+  /* Official SG Dietzenbach A4 Portrait Print Sheet (1 page per group, Page 1 of N) */
+  function renderPrintSheet() {
+    const groups = getVisibleGroups();
+    const totalPages = groups.length;
+    const showDupr = state.showDupr !== false;
+    const dateFmt = state.meta.date ? state.meta.date.split("-").reverse().join(".") : "";
+    const teamALabel = escapeHtml(state.meta.teamA || "Mannschaft A");
+    const teamBLabel = escapeHtml(state.meta.teamB || "Mannschaft B");
+
+    $("printSheet").innerHTML = groups.map((g, gIdx) => {
+      const isFour = g.preset === "liga4";
+      const isSix = g.preset === "freundschaft6";
+      const sum = computeSummaryForGroups([g]);
+      const nA = getPlayerCount(g, "a");
+      const nB = getPlayerCount(g, "b");
+      const rosterRowsCount = Math.max(nA, nB);
+      const isCompact = g.matches.length > 6 || rosterRowsCount > 6;
+      const modeLabel = isFour
+        ? "Doppel (4 Spieler / Mannschaft)"
+        : isSix
+          ? "Doppel (6 Spieler)"
+          : `Doppel (${nA} vs ${nB} Spieler · Flexibel)`;
+      const groupSuffix = totalPages > 1 ? ` · ${escapeHtml(g.name)}` : "";
+      const lineupTitle = isFour
+        ? `Aufstellung (4 Spieler pro Mannschaft)${groupSuffix}`
+        : isSix
+          ? `Aufstellung (6 Spieler)${groupSuffix}`
+          : `Aufstellung (${nA} vs ${nB} Spieler)${groupSuffix}`;
+      const pairSub = isFour ? "Spieler/in 1 / 2" : "Spieler 1 / Spieler 2";
+      const footerLeft = isFour
+        ? `SG Dietzenbach Pickleball – Freundschaftsspiel (4 Spieler pro Mannschaft)${groupSuffix}`
+        : `SG Dietzenbach Pickleball – Freundschaftsspiel${groupSuffix}`;
+
+      const buildRosterTable = (side) => {
+        const teamName = side === "a" ? teamALabel : teamBLabel;
+        const prefix = side === "a" ? "A" : "B";
+        const ownCount = getPlayerCount(g, side);
+        const rows = Array.from({ length: rosterRowsCount }, (_, i) => {
+          const exists = i < ownCount;
+          const p = exists ? getPlayer(g, side, i + 1) : { name: "", dupr: "" };
+          const duprCell = exists && showDupr && p.dupr ? escapeHtml(p.dupr) : "";
+          const posCell = `<td class="pr-pos">${exists ? `<strong>${prefix}${i + 1}:</strong>` : ""}</td>`;
+          const nameCell = `<td class="pr-left">${exists ? escapeHtml(p.name) : ""}</td>`;
+          const duprTd = `<td class="pr-dupr">${duprCell}</td>`;
+          return `<tr>${side === "a" ? posCell + nameCell + duprTd : duprTd + nameCell + posCell}</tr>`;
+        }).join("");
+        const headCols = side === "a"
+          ? `<th class="pr-pos">Pos.</th><th>Name</th><th class="pr-dupr">DUPR-ID /<br />Wert</th>`
+          : `<th class="pr-dupr">DUPR-ID /<br />Wert</th><th>Name</th><th class="pr-pos">Pos.</th>`;
+        return `
+          <table class="pr-table pr-roster-table">
+            <thead>
+              <tr class="pr-group-head"><th colspan="3">${teamName}</th></tr>
+              <tr class="pr-col-head">${headCols}</tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      };
+
+      const matchRows = g.matches.map((m) => {
+        const st = computeMatchStats(m);
+        const cellSet = (si) => {
+          const s = m.sets[si];
+          return s && s.a !== null && s.b !== null ? `${s.a} : ${s.b}` : ":";
+        };
+        const hasNamesA = m.snapshotA || getPlayer(g, "a", m.a[0]).name || getPlayer(g, "a", m.a[1]).name;
+        const hasNamesB = m.snapshotB || getPlayer(g, "b", m.b[0]).name || getPlayer(g, "b", m.b[1]).name;
+        const pairA = hasNamesA ? escapeHtml(getPairDisplay(g, "a", m.a, m)) : `A${m.a[0]} + A${m.a[1]}`;
+        const pairB = hasNamesB ? escapeHtml(getPairDisplay(g, "b", m.b, m)) : `B${m.b[0]} + B${m.b[1]}`;
+        const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
+        const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
+        return `
+          <tr>
+            <td class="pr-spiel-no"><strong>${m.id}</strong></td>
+            <td>${pairA}</td>
+            <td class="pr-dash">–</td>
+            <td>${pairB}</td>
+            <td>${cellSet(0)}</td>
+            <td>${cellSet(1)}</td>
+            <td>${cellSet(2)}</td>
+            <td>${!st.playedSets ? ":" : `${st.setsA} : ${st.setsB}`}</td>
+            <td>${m.status !== "final" ? ":" : `${gameA} : ${gameB}`}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const hasScores = sum.completed > 0 || sum.setsA > 0 || sum.setsB > 0;
+      const winnerText = sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
+
+      return `
+        <div class="pr-page ${isCompact ? "pr-compact" : ""}">
+          <div class="pr-top">
+            <div class="pr-banner">
+              <div class="pr-banner-cell">MANNSCHAFTSMATCH</div>
+              <div class="pr-banner-mid">
+                <div class="pr-club-main">SG DIETZENBACH</div>
+                <div class="pr-club-sub">PICKLEBALL</div>
+              </div>
+              <div class="pr-banner-cell">FREUNDSCHAFTSSPIEL</div>
+            </div>
+            <div class="pr-meta-grid">
+              <div class="pr-meta-item"><span class="pr-meta-label">Datum:</span><span class="pr-meta-line">${escapeHtml(dateFmt)}</span></div>
+              <div class="pr-meta-item"><span class="pr-meta-label">Ort:</span><span class="pr-meta-line">${escapeHtml(state.meta.location || "")}</span></div>
+              <div class="pr-meta-item"><span class="pr-meta-label">Spielbeginn:</span><span class="pr-meta-line">${escapeHtml(state.meta.time || "")}</span></div>
+              <div class="pr-meta-item"><span class="pr-meta-label">Spielmodus:</span><span class="pr-meta-text">${escapeHtml(modeLabel)}</span></div>
+            </div>
+            <div class="pr-vs-row">
+              <div class="pr-team-head">${teamALabel}</div>
+              <div class="pr-vs">vs.</div>
+              <div class="pr-team-head">${teamBLabel}</div>
+            </div>
+            <div class="pr-section-title">${lineupTitle}</div>
+            <div class="pr-rosters">${buildRosterTable("a")}${buildRosterTable("b")}</div>
+            <table class="pr-table pr-results-table">
+              <thead>
+                <tr class="pr-group-head"><th colspan="9">Ergebnisse${groupSuffix}</th></tr>
+                <tr class="pr-col-head">
+                  <th class="pr-col-spiel">Spiel</th>
+                  <th class="pr-col-pair">${teamALabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
+                  <th class="pr-col-vs">vs.</th>
+                  <th class="pr-col-pair">${teamBLabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
+                  <th class="pr-col-set">Satz 1</th>
+                  <th class="pr-col-set">Satz 2</th>
+                  <th class="pr-col-set">Satz 3</th>
+                  <th class="pr-col-tot">Sätze</th>
+                  <th class="pr-col-tot">Spiele</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${matchRows}
+                <tr class="pr-sum">
+                  <td colspan="4" class="pr-sum-label">Summe:</td>
+                  <td colspan="3" class="pr-sum-balls">
+                    <div class="pr-balls-row"><span>Bälle A:</span><span>${hasScores ? sum.ballsA : ""}</span></div>
+                    <div class="pr-balls-row"><span>Bälle B:</span><span>${hasScores ? sum.ballsB : ""}</span></div>
+                  </td>
+                  <td>${hasScores ? `${sum.setsA} : ${sum.setsB}` : ":"}</td>
+                  <td>${hasScores ? `${sum.matchesA} : ${sum.matchesB}` : ":"}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pr-winner-row"><span class="pr-winner-label">Sieger:</span><span class="pr-winner-line">${escapeHtml(winnerText)}</span></div>
+            <div class="pr-sign-row">
+              <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">Schiedsrichter</div></div>
+              <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamALabel} (Unterschrift)</div></div>
+              <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamBLabel} (Unterschrift)</div></div>
+            </div>
+            <div class="pr-note-row"><span class="pr-note-label">Bemerkung:</span><span class="pr-note-line">${escapeHtml(g.notes || "")}</span></div>
+          </div>
+          <div class="pr-footer"><span>${footerLeft}</span><span>Page ${gIdx + 1} of ${totalPages}</span></div>
+        </div>
+      `;
+    }).join("");
   }
 
   function renderAll() {
     applyTheme();
     applyI18nStatic();
     applyRoleClass();
+    renderGroupBar();
     renderHeaderMeta();
     renderScoreboard();
     renderMatchesList();
@@ -1342,13 +1596,11 @@
       if (isActive) btn.setAttribute("aria-current", "page");
       else btn.removeAttribute("aria-current");
     });
+    renderGroupBar();
     refreshAllSegThumbs(false);
     if (viewName === "protocol") renderProtocolView();
     else if (viewName === "lineup") renderLineupView();
-    else {
-      renderScoreboard();
-      renderMatchesList();
-    }
+    else { renderScoreboard(); renderMatchesList(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1360,7 +1612,7 @@
     toastTimer = setTimeout(() => $("toast").classList.remove("open"), allowUndo ? 5000 : 2800);
   }
 
-  /* Auth Login Modal (single password field — server detects Scorer vs Admin) */
+  /* Auth Login Modal */
   function openAuthModal() {
     $("authPasswordInput").value = "";
     $("authError").textContent = "";
@@ -1379,14 +1631,9 @@
     const password = $("authPasswordInput").value;
     if (!password) return;
     $("authError").textContent = "";
-    const res = await apiFetch("/api/auth", {
-      method: "POST",
-      body: JSON.stringify({ password })
-    });
+    const res = await apiFetch("/api/auth", { method: "POST", body: JSON.stringify({ password }) });
     if (!res.ok) {
-      if (res.status === 503) $("authError").textContent = t("authNotConfigured");
-      else if (res.status === 429) $("authError").textContent = t("authRateLimited");
-      else $("authError").textContent = t("authWrongPw");
+      $("authError").textContent = res.status === 503 ? t("authNotConfigured") : res.status === 429 ? t("authRateLimited") : t("authWrongPw");
       return;
     }
     authRole = res.data.role;
@@ -1397,8 +1644,6 @@
   }
 
   async function handleLogout() {
-    const roleLabel = authRole === "admin" ? t("roleAdmin") : t("roleScorer");
-    if (!window.confirm(t("logoutConfirm", { role: roleLabel }))) return;
     await apiFetch("/api/auth", { method: "DELETE" });
     authRole = "viewer";
     adminDirty = false;
@@ -1406,19 +1651,17 @@
     showToast(t("toastLoggedOut"));
   }
 
-  /* Admin Save */
+  /* Admin Save & Group Helpers */
   async function saveAdminState() {
-    if (authRole !== "admin") return openAuthModal("admin");
+    if (authRole !== "admin") return openAuthModal();
     const res = await apiFetch("/api/admin/state", {
       method: "PUT",
       body: JSON.stringify({
-        preset: state.preset,
         allowSixPlayers: Boolean(state.allowSixPlayers),
         showDupr: state.showDupr !== false,
         meta: state.meta,
         rules: state.rules,
-        playersA: state.playersA,
-        playersB: state.playersB
+        groups: state.groups
       })
     });
     if (!res.ok) {
@@ -1431,24 +1674,72 @@
     showToast(t("adminSavedToast"));
   }
 
+  function splitPlayersByDupr(mode) {
+    const groups = getGroups();
+    if (groups.length < 2) return;
+    for (const side of ["a", "b"]) {
+      const key = side === "a" ? "playersA" : "playersB";
+      const pool = [];
+      for (const g of groups) {
+        const count = getPlayerCount(g, side);
+        for (let i = 0; i < count; i++) {
+          const p = g[key][i];
+          if (p && (p.name?.trim() || p.dupr)) pool.push({ ...p });
+        }
+      }
+      pool.sort((x, y) => (Number(normalizeDuprValue(y.dupr)) || 0) - (Number(normalizeDuprValue(x.dupr)) || 0));
+      // Clear target slots
+      for (const g of groups) {
+        const count = getPlayerCount(g, side);
+        for (let i = 0; i < count; i++) g[key][i] = { slot: i + 1, pos: String(i + 1), name: "", dupr: "", active: true };
+      }
+      if (mode === "top") {
+        let cursor = 0;
+        for (const g of groups) {
+          const count = getPlayerCount(g, side);
+          for (let i = 0; i < count && cursor < pool.length; i++) {
+            g[key][i] = { ...pool[cursor++], slot: i + 1, pos: String(i + 1) };
+          }
+        }
+      } else {
+        // Snake draft: 0,1,1,0,0,1... across N groups
+        const cursors = groups.map(() => 0);
+        for (let i = 0; i < pool.length; i++) {
+          const wave = Math.floor(i / groups.length);
+          const idxInWave = i % groups.length;
+          const gIdx = wave % 2 === 0 ? idxInWave : groups.length - 1 - idxInWave;
+          const g = groups[gIdx];
+          const maxC = getPlayerCount(g, side);
+          if (cursors[gIdx] < maxC) {
+            const slotIdx = cursors[gIdx]++;
+            g[key][slotIdx] = { ...pool[i], slot: slotIdx + 1, pos: String(slotIdx + 1) };
+          }
+        }
+      }
+    }
+    adminDirty = true;
+    renderAll();
+    showToast(t("toastSplitDone"));
+  }
+
+  /* Score Modal (Scorer Role Only) */
   function deriveStatusFromDraft() {
     if (!modalDraft) return "scheduled";
     const maxSets = getMaxSets();
     const setsToWin = Number(state.rules.setsToWin) === 1 ? 1 : 2;
-    let hasAnyValue = false;
-    let setsA = 0;
-    let setsB = 0;
+    let hasAnyScore = false, sa = 0, sb = 0;
     for (let i = 0; i < maxSets; i++) {
-      const s = modalDraft.sets[i] || { a: null, b: null };
-      if (s.a !== null || s.b !== null) hasAnyValue = true;
+      const s = modalDraft.sets[i];
+      if (!s || (s.a === null && s.b === null)) continue;
+      if (s.a !== null || s.b !== null) hasAnyScore = true;
       const check = validateSetScore(s.a, s.b);
       if (check.valid && !check.empty) {
-        if (check.winner === "a") setsA++;
-        else if (check.winner === "b") setsB++;
+        if (check.winner === "a") sa++;
+        else if (check.winner === "b") sb++;
       }
     }
-    if (!hasAnyValue) return "scheduled";
-    if (setsA >= setsToWin || setsB >= setsToWin) return "final";
+    if (!hasAnyScore) return "scheduled";
+    if (sa >= setsToWin || sb >= setsToWin) return "final";
     return "live";
   }
 
@@ -1457,12 +1748,13 @@
     modalDraft.status = deriveStatusFromDraft();
   }
 
-  /* Score Modal (Scorer Role Only) */
-  function openScoreModal(matchId, triggerEl = null) {
+  function openScoreModal(groupId, matchId, triggerEl = null) {
     if (authRole !== "scorer") return;
-    const match = state.matches.find((m) => m.id === Number(matchId));
+    const g = getGroupById(groupId);
+    const match = g.matches.find((m) => m.id === Number(matchId));
     if (!match) return;
     lastTriggerEl = triggerEl || document.activeElement;
+    modalGroupId = g.id;
     modalMatchId = match.id;
     modalStatusManual = false;
     modalDraft = {
@@ -1478,50 +1770,41 @@
     let firstEmpty = 0;
     if (!isDecided) {
       for (let i = 0; i < maxSets; i++) {
-        if (modalDraft.sets[i].a === null && modalDraft.sets[i].b === null) {
-          firstEmpty = i;
-          break;
-        }
+        if (modalDraft.sets[i].a === null && modalDraft.sets[i].b === null) { firstEmpty = i; break; }
       }
     }
     modalActiveSet = firstEmpty;
 
-    const pair = getPreset().pairings[match.id - 1];
-    $("scoreModalMeta").textContent = `Runde ${pair.round} · Court ${pair.court} · ${state.rules.target} (+${state.rules.winBy}), max ${state.rules.maxPoints}`;
+    const gPrefix = getGroups().length >= 2 ? `${g.name} · ` : "";
+    $("scoreModalMeta").textContent = `${gPrefix}Runde ${match.round} · Court ${match.court} · ${state.rules.target} (+${state.rules.winBy}), max ${state.rules.maxPoints}`;
     $("scoreModalTitle").textContent = `${t("matchLabel")} ${match.id}`;
-    $("sheetPlayersA").textContent = getPairDisplay("a", pair.a);
-    $("sheetPlayersB").textContent = getPairDisplay("b", pair.b);
+    $("sheetPlayersA").textContent = getPairDisplay(g, "a", match.a, match);
+    $("sheetPlayersB").textContent = getPairDisplay(g, "b", match.b, match);
     $("editorTeamALabel").textContent = state.meta.teamA || "Team A";
     $("editorTeamBLabel").textContent = state.meta.teamB || "Team B";
     $("scoreNoteInput").value = modalDraft.note;
 
-    const maxAttr = String(state.rules.maxPoints);
-    $("scoreInputA").max = maxAttr;
-    $("scoreInputB").max = maxAttr;
-
+    $("scoreInputA").max = String(state.rules.maxPoints);
+    $("scoreInputB").max = String(state.rules.maxPoints);
     const quickVals = Array.from(new Set([
       Number(state.rules.target),
       Math.min(Number(state.rules.maxPoints), Number(state.rules.target) + Number(state.rules.winBy)),
       Number(state.rules.maxPoints)
     ])).sort((x, y) => x - y);
-
-    const buildChips = (side) => quickVals.map((v) =>
-      `<button type="button" class="quick-chip tabular" data-quick-side="${side}" data-quick-val="${v}">${v}</button>`
-    ).join("");
+    const buildChips = (side) => quickVals.map((v) => `<button type="button" class="quick-chip tabular" data-quick-side="${side}" data-quick-val="${v}">${v}</button>`).join("");
     $("quickChipsA").innerHTML = buildChips("a");
     $("quickChipsB").innerHTML = buildChips("b");
 
     syncModalUI(true);
     $("scoreModal").classList.add("open");
     $("scoreModal").setAttribute("aria-hidden", "false");
-    setTimeout(() => {
-      if (window.innerWidth > 768) $("scoreInputA").focus();
-    }, 100);
+    setTimeout(() => { if (window.innerWidth > 768) $("scoreInputA").focus(); }, 100);
   }
 
   function closeScoreModal() {
     $("scoreModal").classList.remove("open");
     $("scoreModal").setAttribute("aria-hidden", "true");
+    modalGroupId = null;
     modalMatchId = null;
     modalDraft = null;
     if (lastTriggerEl && typeof lastTriggerEl.focus === "function") lastTriggerEl.focus();
@@ -1529,8 +1812,7 @@
 
   function getDraftSetTally() {
     const maxSets = getMaxSets();
-    let sa = 0;
-    let sb = 0;
+    let sa = 0, sb = 0;
     for (let i = 0; i < maxSets; i++) {
       const s = modalDraft.sets[i];
       const check = validateSetScore(s.a, s.b);
@@ -1551,7 +1833,6 @@
 
     $("sheetSetsA").textContent = String(sa);
     $("sheetSetsB").textContent = String(sb);
-
     document.querySelectorAll('[data-seg="status"] .seg-tab').forEach((btn) => {
       const active = btn.dataset.status === modalDraft.status;
       btn.classList.toggle("active", active);
@@ -1565,18 +1846,12 @@
       const s = modalDraft.sets[i];
       const hasScore = s.a !== null || s.b !== null;
       const muted = i === 2 && decided && !hasScore;
-      return `
-        <button type="button" role="tab" aria-selected="${i === modalActiveSet}" class="set-tab ${i === modalActiveSet ? "active" : ""} ${muted ? "is-muted" : ""}" data-select-set="${i}">
-          <span class="set-tab-label">${t("setLabel")} ${i + 1}</span>
-          <span class="set-tab-score tabular">${hasScore ? `${s.a ?? "–"}:${s.b ?? "–"}` : "– : –"}</span>
-        </button>
-      `;
+      return `<button type="button" role="tab" aria-selected="${i === modalActiveSet}" class="set-tab ${i === modalActiveSet ? "active" : ""} ${muted ? "is-muted" : ""}" data-select-set="${i}"><span class="set-tab-label">${t("setLabel")} ${i + 1}</span><span class="set-tab-score tabular">${hasScore ? `${s.a ?? "–"}:${s.b ?? "–"}` : "– : –"}</span></button>`;
     }).join("");
 
     const cur = modalDraft.sets[modalActiveSet] || { a: null, b: null };
     $("scoreInputA").value = cur.a === null ? "" : String(cur.a);
     $("scoreInputB").value = cur.b === null ? "" : String(cur.b);
-
     document.querySelectorAll("[data-quick-side]").forEach((chip) => {
       chip.classList.toggle("active", cur[chip.dataset.quickSide] === Number(chip.dataset.quickVal));
     });
@@ -1585,41 +1860,22 @@
     const sideBEl = $("editorSideB");
     sideAEl.classList.remove("is-winner-a");
     sideBEl.classList.remove("is-winner-b");
-
     const valEl = $("scoreValidation");
     valEl.classList.remove("is-error", "is-ok");
 
-    if (modalDraft.status === "scheduled") {
-      valEl.textContent = "";
-      return;
-    }
-
+    if (modalDraft.status === "scheduled") { valEl.textContent = ""; return; }
     const res = validateSetScore(cur.a, cur.b);
     if (res.empty) {
-      if (modalActiveSet === 2 && decided) {
-        valEl.textContent = t("valMatchDecided", { sa, sb });
-        valEl.classList.add("is-ok");
-      } else {
-        valEl.textContent = "";
-      }
+      if (modalActiveSet === 2 && decided) { valEl.textContent = t("valMatchDecided", { sa, sb }); valEl.classList.add("is-ok"); }
+      else valEl.textContent = "";
       return;
     }
-    if (modalDraft.status === "live") {
-      valEl.textContent = t("valSetLive", { set: `${t("setLabel")} ${modalActiveSet + 1}`, a: cur.a ?? 0, b: cur.b ?? 0 });
-      return;
-    }
-    if (!res.valid) {
-      valEl.textContent = t(res.code, res.vars || {});
-      valEl.classList.add("is-error");
-    } else {
+    if (modalDraft.status === "live") { valEl.textContent = t("valSetLive", { set: `${t("setLabel")} ${modalActiveSet + 1}`, a: cur.a ?? 0, b: cur.b ?? 0 }); return; }
+    if (!res.valid) { valEl.textContent = t(res.code, res.vars || {}); valEl.classList.add("is-error"); }
+    else {
       if (res.winner === "a") sideAEl.classList.add("is-winner-a");
       else if (res.winner === "b") sideBEl.classList.add("is-winner-b");
-      valEl.textContent = t("valSetOk", {
-        team: res.winner === "a" ? state.meta.teamA : state.meta.teamB,
-        set: `${t("setLabel")} ${modalActiveSet + 1}`,
-        a: res.a,
-        b: res.b
-      });
+      valEl.textContent = t("valSetOk", { team: res.winner === "a" ? state.meta.teamA : state.meta.teamB, set: `${t("setLabel")} ${modalActiveSet + 1}`, a: res.a, b: res.b });
       valEl.classList.add("is-ok");
     }
   }
@@ -1638,7 +1894,7 @@
 
   async function handleSaveScore(e) {
     e.preventDefault();
-    if (!modalDraft || modalMatchId === null) return;
+    if (!modalDraft || modalMatchId === null || !modalGroupId) return;
     const maxSets = getMaxSets();
     if (modalDraft.status === "final") {
       for (let i = 0; i < maxSets; i++) {
@@ -1653,7 +1909,8 @@
       }
     }
 
-    const prevMatch = JSON.parse(JSON.stringify(state.matches[modalMatchId - 1]));
+    const g = getGroupById(modalGroupId);
+    const prevMatch = JSON.parse(JSON.stringify(g.matches.find((m) => m.id === modalMatchId)));
     const payloadMatch = {
       id: modalMatchId,
       status: modalDraft.status,
@@ -1663,18 +1920,16 @@
       note: $("scoreNoteInput").value.trim()
     };
 
-    const res = await apiFetch("/api/score", {
-      method: "PUT",
-      body: JSON.stringify({ matchId: modalMatchId, match: payloadMatch })
-    });
+    const res = await apiFetch("/api/score", { method: "PUT", body: JSON.stringify({ groupId: modalGroupId, matchId: modalMatchId, match: payloadMatch }) });
     if (!res.ok) {
       showToast(res.status === 401 || res.status === 403 ? t("scorerOnlyToast") : t("authNetworkErr"));
       return;
     }
 
     state = res.data.state;
-    undoPayload = { matchId: modalMatchId, match: prevMatch };
-    const st = computeMatchStats(state.matches[modalMatchId - 1]);
+    undoPayload = { groupId: modalGroupId, matchId: modalMatchId, match: prevMatch };
+    const savedG = getGroupById(modalGroupId);
+    const st = computeMatchStats(savedG.matches.find((m) => m.id === modalMatchId));
     const savedId = modalMatchId;
     renderAll();
     closeScoreModal();
@@ -1683,173 +1938,12 @@
 
   async function persistProtocol(patch) {
     if (authRole === "viewer") return;
-    const res = await apiFetch("/api/protocol", { method: "PUT", body: JSON.stringify(patch) });
+    const g = getVisibleGroups()[0];
+    const res = await apiFetch("/api/protocol", { method: "PUT", body: JSON.stringify({ groupId: g.id, ...patch }) });
     if (res.ok && res.data.state) {
       state = res.data.state;
       renderPrintSheet();
     }
-  }
-
-  /* Official SG Dietzenbach A4 Portrait Print Sheet (4 Spieler & 6 Spieler modes) */
-  function renderPrintSheet() {
-    const preset = getPreset();
-    const isFour = state.preset === "liga4";
-    const sum = computeTieSummary();
-    const showDupr = state.showDupr !== false;
-    const dateFmt = state.meta.date ? state.meta.date.split("-").reverse().join(".") : "";
-    const modeLabel = isFour ? "Doppel (4 Spieler / Mannschaft)" : "Doppel (6 Spieler)";
-    const lineupTitle = isFour ? "Aufstellung (4 Spieler pro Mannschaft)" : "Aufstellung (6 Spieler)";
-    const pairSub = isFour ? "Spieler/in 1 / 2" : "Spieler 1 / Spieler 2";
-    const footerLeft = isFour
-      ? "SG Dietzenbach Pickleball – Freundschaftsspiel (4 Spieler pro Mannschaft)"
-      : "SG Dietzenbach Pickleball – Freundschaftsspiel";
-
-    const buildRosterTable = (side) => {
-      const teamName = escapeHtml((side === "a" ? state.meta.teamA : state.meta.teamB) || (side === "a" ? "Mannschaft A" : "Mannschaft B"));
-      const prefix = side === "a" ? "A" : "B";
-      const rows = Array.from({ length: preset.playerCount }, (_, i) => {
-        const p = getPlayer(side, i + 1);
-        const duprCell = showDupr && p.dupr ? escapeHtml(p.dupr) : "";
-        const posCell = `<td class="pr-pos"><strong>${prefix}${i + 1}:</strong></td>`;
-        const nameCell = `<td class="pr-left">${escapeHtml(p.name)}</td>`;
-        const duprTd = `<td class="pr-dupr">${duprCell}</td>`;
-        return `<tr>${side === "a" ? posCell + nameCell + duprTd : duprTd + nameCell + posCell}</tr>`;
-      }).join("");
-      const headCols = side === "a"
-        ? `<th class="pr-pos">Pos.</th><th>Name</th><th class="pr-dupr">DUPR-ID /<br />Wert</th>`
-        : `<th class="pr-dupr">DUPR-ID /<br />Wert</th><th>Name</th><th class="pr-pos">Pos.</th>`;
-      return `
-        <table class="pr-table pr-roster-table">
-          <thead>
-            <tr class="pr-group-head"><th colspan="3">${teamName}</th></tr>
-            <tr class="pr-col-head">${headCols}</tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-    };
-
-    const matchRows = preset.pairings.map((pair, idx) => {
-      const m = state.matches[idx];
-      const st = computeMatchStats(m);
-      const cellSet = (si) => {
-        const s = m.sets[si];
-        return s && s.a !== null && s.b !== null ? `${s.a} : ${s.b}` : ":";
-      };
-      const hasNamesA = getPlayer("a", pair.a[0]).name || getPlayer("a", pair.a[1]).name;
-      const hasNamesB = getPlayer("b", pair.b[0]).name || getPlayer("b", pair.b[1]).name;
-      const pairA = hasNamesA
-        ? `${escapeHtml(getPlayerName("a", pair.a[0]))} + ${escapeHtml(getPlayerName("a", pair.a[1]))}`
-        : `A${pair.a[0]} + A${pair.a[1]}`;
-      const pairB = hasNamesB
-        ? `${escapeHtml(getPlayerName("b", pair.b[0]))} + ${escapeHtml(getPlayerName("b", pair.b[1]))}`
-        : `B${pair.b[0]} + B${pair.b[1]}`;
-      const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
-      const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
-
-      return `
-        <tr>
-          <td class="pr-spiel-no"><strong>${m.id}</strong></td>
-          <td>${pairA}</td>
-          <td class="pr-dash">–</td>
-          <td>${pairB}</td>
-          <td>${cellSet(0)}</td>
-          <td>${cellSet(1)}</td>
-          <td>${cellSet(2)}</td>
-          <td>${!st.playedSets ? ":" : `${st.setsA} : ${st.setsB}`}</td>
-          <td>${m.status !== "final" ? ":" : `${gameA} : ${gameB}`}</td>
-        </tr>
-      `;
-    }).join("");
-
-    const hasScores = sum.completed > 0 || sum.setsA > 0 || sum.setsB > 0;
-    const winnerText = sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
-    const teamALabel = escapeHtml(state.meta.teamA || "Mannschaft A");
-    const teamBLabel = escapeHtml(state.meta.teamB || "Mannschaft B");
-
-    $("printSheet").innerHTML = `
-      <div class="pr-page">
-        <div class="pr-top">
-          <div class="pr-banner">
-            <div class="pr-banner-cell">MANNSCHAFTSMATCH</div>
-            <div class="pr-banner-mid">
-              <div class="pr-club-main">SG DIETZENBACH</div>
-              <div class="pr-club-sub">PICKLEBALL</div>
-            </div>
-            <div class="pr-banner-cell">FREUNDSCHAFTSSPIEL</div>
-          </div>
-
-          <div class="pr-meta-grid">
-            <div class="pr-meta-item"><span class="pr-meta-label">Datum:</span><span class="pr-meta-line">${escapeHtml(dateFmt)}</span></div>
-            <div class="pr-meta-item"><span class="pr-meta-label">Ort:</span><span class="pr-meta-line">${escapeHtml(state.meta.location || "")}</span></div>
-            <div class="pr-meta-item"><span class="pr-meta-label">Spielbeginn:</span><span class="pr-meta-line">${escapeHtml(state.meta.time || "")}</span></div>
-            <div class="pr-meta-item"><span class="pr-meta-label">Spielmodus:</span><span class="pr-meta-text">${escapeHtml(modeLabel)}</span></div>
-          </div>
-
-          <div class="pr-vs-row">
-            <div class="pr-team-head">${teamALabel}</div>
-            <div class="pr-vs">vs.</div>
-            <div class="pr-team-head">${teamBLabel}</div>
-          </div>
-
-          <div class="pr-section-title">${lineupTitle}</div>
-          <div class="pr-rosters">
-            ${buildRosterTable("a")}
-            ${buildRosterTable("b")}
-          </div>
-
-          <table class="pr-table pr-results-table">
-            <thead>
-              <tr class="pr-group-head"><th colspan="9">Ergebnisse</th></tr>
-              <tr class="pr-col-head">
-                <th class="pr-col-spiel">Spiel</th>
-                <th class="pr-col-pair">${teamALabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
-                <th class="pr-col-vs">vs.</th>
-                <th class="pr-col-pair">${teamBLabel}<br /><span class="pr-th-sub">${pairSub}</span></th>
-                <th class="pr-col-set">Satz 1</th>
-                <th class="pr-col-set">Satz 2</th>
-                <th class="pr-col-set">Satz 3</th>
-                <th class="pr-col-tot">Sätze</th>
-                <th class="pr-col-tot">Spiele</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${matchRows}
-              <tr class="pr-sum">
-                <td colspan="4" class="pr-sum-label">Summe:</td>
-                <td colspan="3" class="pr-sum-balls">
-                  <div class="pr-balls-row"><span>Bälle A:</span><span>${hasScores ? sum.ballsA : ""}</span></div>
-                  <div class="pr-balls-row"><span>Bälle B:</span><span>${hasScores ? sum.ballsB : ""}</span></div>
-                </td>
-                <td>${hasScores ? `${sum.setsA} : ${sum.setsB}` : ":"}</td>
-                <td>${hasScores ? `${sum.matchesA} : ${sum.matchesB}` : ":"}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="pr-winner-row">
-            <span class="pr-winner-label">Sieger:</span>
-            <span class="pr-winner-line">${escapeHtml(winnerText)}</span>
-          </div>
-
-          <div class="pr-sign-row">
-            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">Schiedsrichter</div></div>
-            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamALabel} (Unterschrift)</div></div>
-            <div class="pr-sign-col"><div class="pr-sign-line"></div><div class="pr-sign-label">${teamBLabel} (Unterschrift)</div></div>
-          </div>
-
-          <div class="pr-note-row">
-            <span class="pr-note-label">Bemerkung:</span>
-            <span class="pr-note-line">${escapeHtml(state.notes || "")}</span>
-          </div>
-        </div>
-
-        <div class="pr-footer">
-          <span>${footerLeft}</span>
-          <span>Page 1 of 1</span>
-        </div>
-      </div>
-    `;
   }
 
   function bindEvents() {
@@ -1857,11 +1951,7 @@
     document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => setView(btn.dataset.view)));
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        prefs.lang = btn.dataset.lang;
-        savePrefs();
-        renderAll();
-      });
+      btn.addEventListener("click", () => { prefs.lang = btn.dataset.lang; savePrefs(); renderAll(); });
     });
 
     $("themeToggleBtn").addEventListener("click", () => {
@@ -1871,79 +1961,114 @@
     });
 
     $("roleAuthBtn").addEventListener("click", () => {
-      if (authRole === "viewer") openAuthModal("scorer");
+      if (authRole === "viewer") openAuthModal();
       else handleLogout();
     });
 
     $("saveAdminBtn").addEventListener("click", saveAdminState);
+    $("printProtocolBtn").addEventListener("click", () => { renderPrintSheet(); window.print(); });
 
     $("scoreActionBtn").addEventListener("click", (e) => {
       if (authRole !== "scorer") return;
-      const next = state.matches.find((m) => m.status !== "final");
-      if (next) openScoreModal(next.id, e.currentTarget);
+      for (const g of getVisibleGroups()) {
+        const next = g.matches.find((m) => m.status !== "final");
+        if (next) return openScoreModal(g.id, next.id, e.currentTarget);
+      }
     });
 
-    const doPrint = () => { renderPrintSheet(); window.print(); };
-    $("printProtocolBtn").addEventListener("click", doPrint);
+    // Global group switcher bar
+    $("groupBar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-select-group]");
+      if (!btn) return;
+      const gid = btn.dataset.selectGroup;
+      if (activeView === "lineup") adminGroupId = gid === "all" ? getGroups()[0].id : gid;
+      else activeGroupId = gid;
+      courtFilter = "all";
+      renderAll();
+    });
 
-    // Mobile sticky court strip click (jump/filter that court)
-    const courtStrip = $("mobileCourtStrip");
-    if (courtStrip) {
-      courtStrip.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-mcs-court]");
-        if (!btn) return;
-        const c = btn.dataset.mcsCourt;
-        if (activeView !== "matches") {
-          courtFilter = c;
-          setView("matches");
-        } else {
-          courtFilter = courtFilter === c ? "all" : c;
-          renderMatchesList();
-        }
-      });
-    }
+    // Admin group tabs & management
+    $("adminGroupTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-admin-group]");
+      if (!btn) return;
+      adminGroupId = btn.dataset.adminGroup;
+      renderLineupView();
+      renderGroupBar();
+    });
 
-    // Court filter
-    document.querySelectorAll('[data-seg="court"] .seg-tab').forEach((btn) => {
-      btn.addEventListener("click", () => {
-        courtFilter = btn.dataset.courtFilter;
-        renderMatchesList();
-      });
+    $("addGroupBtn").addEventListener("click", async () => {
+      if (authRole !== "admin" || getGroups().length >= MAX_GROUPS) return;
+      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "addGroup", preset: "liga4", courtCount: 2 }) });
+      if (res.ok) {
+        state = res.data.state;
+        adminGroupId = state.groups[state.groups.length - 1].id;
+        adminDirty = false;
+        renderAll();
+      }
+    });
+
+    $("removeGroupBtn").addEventListener("click", async () => {
+      if (authRole !== "admin" || getGroups().length <= 1) return;
+      if (!window.confirm(t("confirmRemoveGroup"))) return;
+      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "removeGroup", groupId: adminGroupId }) });
+      if (res.ok) {
+        state = res.data.state;
+        adminGroupId = state.groups[0].id;
+        activeGroupId = "all";
+        adminDirty = false;
+        renderAll();
+      }
+    });
+
+    $("splitTopBtn").addEventListener("click", () => { if (authRole === "admin") splitPlayersByDupr("top"); });
+    $("splitSnakeBtn").addEventListener("click", () => { if (authRole === "admin") splitPlayersByDupr("snake"); });
+
+    // Mobile sticky court strip
+    $("mobileCourtStrip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mcs-court]");
+      if (!btn) return;
+      const c = btn.dataset.mcsCourt;
+      if (activeView !== "matches") { courtFilter = c; setView("matches"); }
+      else { courtFilter = courtFilter === c ? "all" : c; renderMatchesList(); }
+    });
+
+    // Dynamic court filter pills
+    $("courtFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-court-filter]");
+      if (!btn) return;
+      courtFilter = btn.dataset.courtFilter;
+      renderMatchesList();
     });
 
     // Match card click
     $("matchesList").addEventListener("click", (e) => {
       const card = e.target.closest("[data-open-match]");
       if (!card) return;
-      openScoreModal(card.dataset.openMatch, card);
+      openScoreModal(card.dataset.openGroup, card.dataset.openMatch, card);
     });
 
-    // Auth modal controls
+    // Auth modal
     $("closeAuthModalBtn").addEventListener("click", closeAuthModal);
     $("cancelAuthBtn").addEventListener("click", closeAuthModal);
     $("authModal").addEventListener("click", (e) => { if (e.target === $("authModal")) closeAuthModal(); });
     $("authForm").addEventListener("submit", handleAuthSubmit);
 
-    // Preset switch (Admin)
-    document.querySelectorAll('[data-seg="preset"] .seg-tab').forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (authRole !== "admin" || btn.hidden || state.preset === btn.dataset.preset) return;
-        state.preset = btn.dataset.preset;
-        adminDirty = true;
-        renderAll();
-      });
-    });
-
-    // Admin toggle to show/hide 6-player mode
+    // Admin global toggles
     $("inputAllowSixPlayers").addEventListener("change", (e) => {
       if (authRole !== "admin") return;
       state.allowSixPlayers = e.target.checked;
-      if (!state.allowSixPlayers) state.preset = "liga4";
+      if (!state.allowSixPlayers) {
+        for (const g of state.groups) {
+          if (g.preset === "freundschaft6") {
+            g.preset = "liga4";
+            g.playerCountA = 4; g.playerCountB = 4;
+            g.matches = buildPresetMatches("liga4", g.courtCount, g.courtStart);
+          }
+        }
+      }
       adminDirty = true;
       renderAll();
     });
-
-    // Admin toggle to show/hide DUPR ratings
     $("inputShowDupr").addEventListener("change", (e) => {
       if (authRole !== "admin") return;
       state.showDupr = e.target.checked;
@@ -1951,20 +2076,75 @@
       renderAll();
     });
 
-    // Sortable Spielerbilanz table headers
-    $("playerStatsTable").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-stats-sort]");
-      if (!btn) return;
-      const key = btn.dataset.statsSort;
-      if (statsSort.key === key) {
-        statsSort.dir = statsSort.dir === "asc" ? "desc" : "asc";
-      } else {
-        statsSort = { key, dir: key === "player" ? "asc" : "desc" };
-      }
-      renderProtocolView();
+    // Admin group format pills
+    $("presetPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn || authRole !== "admin" || btn.hidden) return;
+      const g = getAdminGroup();
+      const nextPreset = btn.dataset.preset;
+      if (g.preset === nextPreset) return;
+      g.preset = nextPreset;
+      if (nextPreset === "liga4") { g.playerCountA = 4; g.playerCountB = 4; g.matches = buildPresetMatches("liga4", g.courtCount, g.courtStart); }
+      else if (nextPreset === "freundschaft6") { g.playerCountA = 6; g.playerCountB = 6; g.matches = buildPresetMatches("freundschaft6", g.courtCount, g.courtStart); }
+      else { g.matches = generateCustomMatches({ ...g }); }
+      adminDirty = true;
+      renderAll();
     });
 
-    // Admin meta & rules edits
+    const reindexGroupLocal = (g) => {
+      const cc = Math.max(1, Math.min(6, Number(g.courtCount) || 2));
+      const cs = Math.max(1, Math.min(12, Number(g.courtStart) || 1));
+      g.matches.forEach((m, idx) => { m.round = Math.floor(idx / cc) + 1; m.court = cs + (idx % cc); });
+    };
+
+    $("inputGroupName").addEventListener("input", (e) => {
+      if (authRole !== "admin") return;
+      getAdminGroup().name = e.target.value;
+      adminDirty = true;
+      renderGroupBar();
+      renderPrintSheet();
+    });
+    $("inputCourtCount").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      const g = getAdminGroup();
+      g.courtCount = Math.max(1, Math.min(6, Number(e.target.value) || 2));
+      reindexGroupLocal(g);
+      adminDirty = true;
+      renderAll();
+    });
+    $("inputCourtStart").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      const g = getAdminGroup();
+      g.courtStart = Math.max(1, Math.min(12, Number(e.target.value) || 1));
+      reindexGroupLocal(g);
+      adminDirty = true;
+      renderAll();
+    });
+    ["inputPlayerCountA", "inputPlayerCountB", "inputMatchesPerPlayer"].forEach((id) => {
+      $(id).addEventListener("change", (e) => {
+        if (authRole !== "admin") return;
+        const g = getAdminGroup();
+        const v = Number(e.target.value);
+        if (id === "inputPlayerCountA") g.playerCountA = Math.max(2, Math.min(MAX_PLAYERS, v || 4));
+        if (id === "inputPlayerCountB") g.playerCountB = Math.max(2, Math.min(MAX_PLAYERS, v || 4));
+        if (id === "inputMatchesPerPlayer") g.matchesPerPlayer = Math.max(1, Math.min(6, v || 3));
+        adminDirty = true;
+        renderLineupView();
+      });
+    });
+
+    $("regenerateScheduleBtn").addEventListener("click", () => {
+      if (authRole !== "admin") return;
+      const g = getAdminGroup();
+      const hasAnyScore = g.matches.some((m) => m.status !== "scheduled");
+      if (hasAnyScore && !window.confirm(t("confirmRegenerate"))) return;
+      g.matches = generateCustomMatches({ ...g });
+      adminDirty = true;
+      renderAll();
+      showToast(t("toastRegenerated"));
+    });
+
+    // Meta edits
     const bindMeta = (id, key) => {
       $(id).addEventListener("input", (e) => {
         if (authRole !== "admin") return;
@@ -1980,48 +2160,115 @@
     bindMeta("inputDate", "date");
     bindMeta("inputTime", "time");
     bindMeta("inputLocation", "location");
-    bindMeta("inputKlasse", "klasse");
-    bindMeta("inputStaffel", "staffel");
 
     $("swapTeamsBtn").addEventListener("click", () => {
       if (authRole !== "admin") return;
       const tmpT = state.meta.teamA; state.meta.teamA = state.meta.teamB; state.meta.teamB = tmpT;
-      const tmpP = state.playersA; state.playersA = state.playersB; state.playersB = tmpP;
+      for (const g of state.groups) {
+        const tmpP = g.playersA; g.playersA = g.playersB; g.playersB = tmpP;
+        const tmpC = g.playerCountA; g.playerCountA = g.playerCountB; g.playerCountB = tmpC;
+      }
       adminDirty = true;
       renderAll();
       showToast(t("toastSwappedTeams"));
     });
 
+    // Roster editing, active toggle & quick move between groups
     const handleRosterInput = (e) => {
       if (authRole !== "admin") return;
       const inp = e.target.closest("[data-player-side]");
       if (!inp) return;
-      const side = inp.dataset.playerSide;
+      const g = getAdminGroup();
+      const list = inp.dataset.playerSide === "a" ? g.playersA : g.playersB;
       const idx = Number(inp.dataset.playerIdx);
-      const field = inp.dataset.playerField;
-      const list = side === "a" ? state.playersA : state.playersB;
-      if (!list[idx]) list[idx] = { slot: idx + 1, pos: String(idx + 1), name: "", dupr: "" };
-      list[idx][field] = inp.value;
+      if (!list[idx]) list[idx] = { slot: idx + 1, pos: String(idx + 1), name: "", dupr: "", active: true };
+      list[idx][inp.dataset.playerField] = inp.value;
       adminDirty = true;
-      const da = getTeamAvgDupr("a");
-      const db = getTeamAvgDupr("b");
+      const da = getTeamAvgDupr(g, "a"); const db = getTeamAvgDupr(g, "b");
       $("rosterDuprA").textContent = da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
       $("rosterDuprB").textContent = db !== null ? `Ø DUPR ${db.toFixed(2)}` : "";
     };
-    $("rosterListA").addEventListener("input", handleRosterInput);
-    $("rosterListB").addEventListener("input", handleRosterInput);
+    const handleRosterChange = (e) => {
+      if (authRole !== "admin") return;
+      const chk = e.target.closest("[data-player-active-side]");
+      if (!chk) return;
+      const g = getAdminGroup();
+      const list = chk.dataset.playerActiveSide === "a" ? g.playersA : g.playersB;
+      const idx = Number(chk.dataset.playerActiveIdx);
+      if (list[idx]) list[idx].active = chk.checked;
+      adminDirty = true;
+      renderLineupView();
+    };
+    const handleRosterClick = (e) => {
+      if (authRole !== "admin") return;
+      const btn = e.target.closest("[data-move-side]");
+      if (!btn) return;
+      const g = getAdminGroup();
+      const target = getGroups().find((gr) => gr.id !== g.id);
+      if (!target) return;
+      const side = btn.dataset.moveSide;
+      const idx = Number(btn.dataset.moveIdx);
+      const srcList = side === "a" ? g.playersA : g.playersB;
+      const dstList = side === "a" ? target.playersA : target.playersB;
+      const dstCount = getPlayerCount(target, side);
+      let emptyIdx = -1;
+      for (let i = 0; i < dstCount; i++) if (!dstList[i]?.name?.trim()) { emptyIdx = i; break; }
+      if (emptyIdx === -1) emptyIdx = dstCount - 1;
+      // Swap players cleanly between groups
+      const tmp = { ...srcList[idx], slot: emptyIdx + 1, pos: String(emptyIdx + 1) };
+      srcList[idx] = { ...dstList[emptyIdx], slot: idx + 1, pos: String(idx + 1) };
+      dstList[emptyIdx] = tmp;
+      adminDirty = true;
+      renderAll();
+      showToast(t("toastMovedPlayer"));
+    };
+    for (const id of ["rosterListA", "rosterListB"]) {
+      $(id).addEventListener("input", handleRosterInput);
+      $(id).addEventListener("change", handleRosterChange);
+      $(id).addEventListener("click", handleRosterClick);
+    }
 
     $("clearRosterABtn").addEventListener("click", () => {
       if (authRole !== "admin" || !window.confirm(t("confirmClearNames"))) return;
-      state.playersA = makeDefaultPlayers(6);
+      getAdminGroup().playersA = makeDefaultPlayers();
       adminDirty = true;
       renderLineupView();
     });
     $("clearRosterBBtn").addEventListener("click", () => {
       if (authRole !== "admin" || !window.confirm(t("confirmClearNames"))) return;
-      state.playersB = makeDefaultPlayers(6);
+      getAdminGroup().playersB = makeDefaultPlayers();
       adminDirty = true;
       renderLineupView();
+    });
+
+    // Inline pairing / substitution editing in Paarungsübersicht (Admin)
+    $("pairingPreviewTable").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      const sel = e.target.closest("[data-pp-match]");
+      if (!sel) return;
+      const g = getAdminGroup();
+      const m = g.matches.find((x) => x.id === Number(sel.dataset.ppMatch));
+      if (!m) return;
+      const f = sel.dataset.ppField;
+      const v = Number(sel.value);
+      if (f === "court") m.court = v;
+      else if (f === "a0") { if (v === m.a[1]) { showToast(t("dupPairToast")); return renderLineupView(); } m.a[0] = v; }
+      else if (f === "a1") { if (v === m.a[0]) { showToast(t("dupPairToast")); return renderLineupView(); } m.a[1] = v; }
+      else if (f === "b0") { if (v === m.b[1]) { showToast(t("dupPairToast")); return renderLineupView(); } m.b[0] = v; }
+      else if (f === "b1") { if (v === m.b[0]) { showToast(t("dupPairToast")); return renderLineupView(); } m.b[1] = v; }
+      adminDirty = true;
+      renderMatchesList();
+      renderPrintSheet();
+    });
+
+    // Sortable Spielerbilanz headers
+    $("playerStatsTable").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-stats-sort]");
+      if (!btn) return;
+      const key = btn.dataset.statsSort;
+      if (statsSort.key === key) statsSort.dir = statsSort.dir === "asc" ? "desc" : "asc";
+      else statsSort = { key, dir: key === "player" ? "asc" : "desc" };
+      renderProtocolView();
     });
 
     const bindRule = (id, key, isBool = false) => {
@@ -2037,21 +2284,22 @@
     bindRule("inputMax", "maxPoints");
     bindRule("inputStrict", "strict", true);
 
-    // Notes debounce save (Scorer or Admin)
+    // Notes save (Scorer or Admin)
     let noteTimer = null;
     $("inputNotes").addEventListener("input", (e) => {
-      state.notes = e.target.value;
+      const g = getVisibleGroups()[0];
+      g.notes = e.target.value;
       renderPrintSheet();
       clearTimeout(noteTimer);
-      noteTimer = setTimeout(() => persistProtocol({ notes: state.notes }), 500);
+      noteTimer = setTimeout(() => persistProtocol({ notes: g.notes }), 500);
     });
 
-    // Undo toast (restores previous match via /api/score)
+    // Undo toast
     $("toastUndoBtn").addEventListener("click", async () => {
       if (!undoPayload || authRole !== "scorer") return;
-      const { matchId, match } = undoPayload;
+      const { groupId, matchId, match } = undoPayload;
       undoPayload = null;
-      const res = await apiFetch("/api/score", { method: "PUT", body: JSON.stringify({ matchId, match }) });
+      const res = await apiFetch("/api/score", { method: "PUT", body: JSON.stringify({ groupId, matchId, match }) });
       if (res.ok) { state = res.data.state; renderAll(); showToast(t("toastUndone")); }
     });
 
@@ -2060,12 +2308,7 @@
     $("cancelScoreBtn").addEventListener("click", closeScoreModal);
     $("scoreModal").addEventListener("click", (e) => { if (e.target === $("scoreModal")) closeScoreModal(); });
     document.querySelectorAll('[data-seg="status"] .seg-tab').forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!modalDraft) return;
-        modalStatusManual = true;
-        modalDraft.status = btn.dataset.status;
-        syncModalUI(false);
-      });
+      btn.addEventListener("click", () => { if (!modalDraft) return; modalStatusManual = true; modalDraft.status = btn.dataset.status; syncModalUI(false); });
     });
     $("setTabs").addEventListener("click", (e) => {
       const tab = e.target.closest("[data-select-set]");
@@ -2090,36 +2333,35 @@
       if (!c || !modalDraft) return;
       modalDraft.sets[modalActiveSet].a = Number(c.dataset.quickVal);
       if (modalDraft.sets[modalActiveSet].b === null) modalDraft.sets[modalActiveSet].b = 0;
-      applyAutoStatus();
-      syncModalUI(false);
+      applyAutoStatus(); syncModalUI(false);
     });
     $("quickChipsB").addEventListener("click", (e) => {
       const c = e.target.closest("[data-quick-val]");
       if (!c || !modalDraft) return;
       modalDraft.sets[modalActiveSet].b = Number(c.dataset.quickVal);
       if (modalDraft.sets[modalActiveSet].a === null) modalDraft.sets[modalActiveSet].a = 0;
-      applyAutoStatus();
-      syncModalUI(false);
+      applyAutoStatus(); syncModalUI(false);
     });
     $("swapSetScoreBtn").addEventListener("click", () => {
       if (!modalDraft) return;
       const s = modalDraft.sets[modalActiveSet];
       const tmp = s.a; s.a = s.b; s.b = tmp;
-      applyAutoStatus();
-      syncModalUI(false);
+      applyAutoStatus(); syncModalUI(false);
     });
     $("clearMatchBtn").addEventListener("click", async () => {
-      if (modalMatchId === null || authRole !== "scorer") return;
-      const prevMatch = JSON.parse(JSON.stringify(state.matches[modalMatchId - 1]));
+      if (modalMatchId === null || !modalGroupId || authRole !== "scorer") return;
+      const g = getGroupById(modalGroupId);
+      const prevMatch = JSON.parse(JSON.stringify(g.matches.find((m) => m.id === modalMatchId)));
       const res = await apiFetch("/api/score", {
         method: "PUT",
         body: JSON.stringify({
+          groupId: modalGroupId,
           matchId: modalMatchId,
           match: { id: modalMatchId, status: "scheduled", sets: [{ a: null, b: null }, { a: null, b: null }, { a: null, b: null }], note: "" }
         })
       });
       if (res.ok) {
-        undoPayload = { matchId: modalMatchId, match: prevMatch };
+        undoPayload = { groupId: modalGroupId, matchId: modalMatchId, match: prevMatch };
         const id = modalMatchId;
         state = res.data.state;
         renderAll();
@@ -2135,16 +2377,12 @@
         if ($("authModal").classList.contains("open")) closeAuthModal();
       }
     });
-
     window.addEventListener("resize", () => refreshAllSegThumbs(true));
   }
 
-  // Boot: load session & live state from server, then poll gently every 6s
   renderAll();
   bindEvents();
   refreshSessionAndState(false).then(() => requestAnimationFrame(() => refreshAllSegThumbs(true)));
-  pollTimer = setInterval(() => {
-    if (!document.hidden) refreshSessionAndState(true);
-  }, POLL_MS);
+  pollTimer = setInterval(() => { if (!document.hidden) refreshSessionAndState(true); }, POLL_MS);
   void pollTimer;
 })();
