@@ -68,6 +68,7 @@
       <!-- VIEW 1: SPIELE -->
       <section class="view active" id="view-matches" aria-labelledby="matchesHeading">
         <div class="hero-split">
+          <!-- 2-team duel scoreboard (default & single tie view) -->
           <div class="scoreboard-panel" id="scoreboardPanel">
             <div class="scoreboard-top">
               <span class="sb-state-tag" id="heroStateTag"></span>
@@ -116,6 +117,22 @@
                 <span class="sb-mstat-val" id="mStatBalls">0 : 0</span>
                 <span class="sb-mstat-label" data-i18n="statPoints">Bälle</span>
               </div>
+            </div>
+          </div>
+
+          <!-- Multi-club Vereinstabelle (auto-shown in Gesamt when >=3 teams!) -->
+          <div class="standings-panel" id="standingsHero" hidden>
+            <div class="standings-head">
+              <span class="sb-state-tag" id="standingsStateTag"></span>
+              <span class="standings-title" data-i18n="clubStandingsTitle">Vereinstabelle</span>
+              <span class="sb-format-tag" id="standingsFormatTag"></span>
+            </div>
+            <div class="standings-table-wrap">
+              <table class="standings-table tabular" id="clubStandingsTable"></table>
+            </div>
+            <div class="standings-foot">
+              <span class="standings-hint" data-i18n="standingsRuleHint">Sieg 2 Pkt. · Remis 1 Pkt. · danach Spiele, Sätze, Bälle</span>
+              <button type="button" class="sb-results-link" data-view="protocol" data-i18n="tabProtocol">Ergebnisse</button>
             </div>
           </div>
 
@@ -183,29 +200,29 @@
 
         <!-- ADMIN EDITOR (Admin only) -->
         <div class="admin-only">
-          <!-- GROUP MANAGEMENT & DUPR SPLIT -->
+          <!-- CLUBS / TEAMS & GROUPS MANAGEMENT -->
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title" data-i18n="groupsTitle">Gruppen & Courts</h2>
-              <button type="button" class="btn btn-primary btn-xs" id="addGroupBtn" data-i18n="addGroupBtn">+ Gruppe</button>
+              <h2 class="panel-title" data-i18n="teamsAndGroupsTitle">Teams & Gruppen</h2>
+              <div class="panel-head-actions">
+                <button type="button" class="btn btn-secondary btn-xs" id="addTeamBtn" data-i18n="addTeamBtn">+ Team</button>
+                <button type="button" class="btn btn-primary btn-xs" id="addGroupBtn" data-i18n="addGroupBtn">+ Begegnung</button>
+              </div>
             </div>
             <div class="panel-body">
-              <div class="admin-group-bar" id="adminGroupTabs"></div>
+              <div class="teams-editor-list" id="teamsEditorList"></div>
+              <div class="admin-group-tools" id="adminRoundRobinBar" hidden>
+                <span class="tools-label" data-i18n="rrLabel">Mehrere Gastteams:</span>
+                <button type="button" class="btn btn-secondary btn-xs" id="generateRoundRobinBtn" data-i18n="generateRrBtn">Alle gegen Alle erzeugen</button>
+              </div>
+              <div class="admin-group-bar" id="adminGroupTabs" style="margin-top:12px"></div>
               <div class="admin-group-tools" id="adminGroupTools" hidden>
                 <span class="tools-label" data-i18n="splitDuprLabel">Nach DUPR aufteilen:</span>
                 <button type="button" class="btn btn-secondary btn-xs" id="splitTopBtn" data-i18n="splitTopBtn">Leistung (Top/Bottom)</button>
                 <button type="button" class="btn btn-secondary btn-xs" id="splitSnakeBtn" data-i18n="splitSnakeBtn">Ausgeglichen (Snake)</button>
-                <button type="button" class="btn btn-danger-ghost btn-xs" id="removeGroupBtn" data-i18n="removeGroupBtn">Gruppe löschen</button>
+                <button type="button" class="btn btn-danger-ghost btn-xs" id="removeGroupBtn" data-i18n="removeGroupBtn">Begegnung löschen</button>
               </div>
               <div class="form-grid form-grid-meta" id="metaFieldsGrid">
-                <label class="field">
-                  <span class="field-label" data-i18n="teamALabel">Mannschaft A</span>
-                  <input type="text" id="inputTeamA" maxlength="40" autocomplete="off" />
-                </label>
-                <label class="field">
-                  <span class="field-label" data-i18n="teamBLabel">Mannschaft B</span>
-                  <input type="text" id="inputTeamB" maxlength="40" autocomplete="off" />
-                </label>
                 <label class="field">
                   <span class="field-label" data-i18n="dateLabel">Datum</span>
                   <input type="date" id="inputDate" />
@@ -220,10 +237,6 @@
                 </label>
               </div>
               <div class="admin-toggles-row">
-                <label class="toggle-row">
-                  <input type="checkbox" id="inputAllowSixPlayers" />
-                  <span class="toggle-label" data-i18n="allowSixLabel">6 Spieler-Modus anzeigen</span>
-                </label>
                 <label class="toggle-row">
                   <input type="checkbox" id="inputShowDupr" checked />
                   <span class="toggle-label" data-i18n="showDuprLabel">DUPR-Punkte anzeigen</span>
@@ -241,13 +254,21 @@
             <div class="panel-body">
               <div class="preset-pills" role="group" aria-label="Spielformat" id="presetPills">
                 <button type="button" class="court-pill active" data-preset="liga4" data-i18n="presetLiga">4 Spieler</button>
-                <button type="button" class="court-pill" data-preset="freundschaft6" id="presetSixBtn" hidden data-i18n="presetFriendly">6 Spieler</button>
+                <button type="button" class="court-pill" data-preset="freundschaft6" id="presetSixBtn" data-i18n="presetFriendly">6 Spieler</button>
                 <button type="button" class="court-pill" data-preset="custom" data-i18n="presetCustom">Flexibel (Auto)</button>
               </div>
               <div class="form-grid form-grid-group">
+                <label class="field" id="fieldGroupTeamA" hidden>
+                  <span class="field-label" data-i18n="teamALabel">Mannschaft A</span>
+                  <select id="inputGroupTeamA"></select>
+                </label>
+                <label class="field" id="fieldGroupTeamB" hidden>
+                  <span class="field-label" data-i18n="teamBLabel">Mannschaft B</span>
+                  <select id="inputGroupTeamB"></select>
+                </label>
                 <label class="field" id="fieldGroupName" hidden>
-                  <span class="field-label" data-i18n="groupNameLabel">Gruppenname</span>
-                  <input type="text" id="inputGroupName" maxlength="28" />
+                  <span class="field-label" data-i18n="groupNameLabel">Bezeichnung</span>
+                  <input type="text" id="inputGroupName" maxlength="36" />
                 </label>
                 <label class="field">
                   <span class="field-label" data-i18n="courtCountLabel">Anzahl Courts</span>

@@ -6,7 +6,8 @@ const LOCAL_FILE = path.join(process.cwd(), "data", "state.json");
 const TMP_FILE = "/tmp/sgd-freundschaft-state.json";
 
 export const MAX_PLAYERS = 12;
-export const MAX_GROUPS = 4;
+export const MAX_GROUPS = 12; // supports up to 4-team Round-Robin (6 ties) + splits
+export const MAX_TEAMS = 8;
 export const MAX_MATCHES_PER_GROUP = 24;
 
 export const PRESET_PAIRINGS = {
@@ -31,16 +32,12 @@ export const PRESET_PAIRINGS = {
 export function getTomorrowIso() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export function normalizeDupr(raw) {
   if (raw === null || raw === undefined || raw === "") return "";
-  const cleaned = String(raw).trim().replace(",", ".");
-  const n = Number(cleaned);
+  const n = Number(String(raw).trim().replace(",", "."));
   if (!Number.isFinite(n) || n < 1 || n > 8) return "";
   return n.toFixed(2);
 }
@@ -68,6 +65,14 @@ export function sanitizePlayers(list, fallback = []) {
     });
   }
   return out;
+}
+
+export function sanitizeTeam(raw, fallbackId, fallbackName) {
+  return {
+    id: String(raw?.id || fallbackId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 16) || fallbackId,
+    name: String(raw?.name ?? fallbackName).trim().slice(0, 40) || fallbackName,
+    players: sanitizePlayers(raw?.players || makeDefaultPlayers())
+  };
 }
 
 export function sanitizeSetScore(val) {
@@ -113,11 +118,7 @@ export function sanitizeMatch(raw, id, fallback = null) {
 
 export function makeEmptyMatch(id, round, court, a, b) {
   return {
-    id,
-    round,
-    court,
-    a,
-    b,
+    id, round, court, a, b,
     status: "scheduled",
     sets: [{ a: null, b: null }, { a: null, b: null }, { a: null, b: null }],
     note: "",
@@ -131,17 +132,10 @@ function buildPresetMatches(preset, courtCount = 2, courtStart = 1) {
   const cc = Math.max(1, Math.min(6, Number(courtCount) || 2));
   const cs = Math.max(1, Math.min(12, Number(courtStart) || 1));
   return base.map((p, idx) =>
-    makeEmptyMatch(
-      idx + 1,
-      Math.floor(idx / cc) + 1,
-      cs + (idx % cc),
-      [p[0], p[1]],
-      [p[2], p[3]]
-    )
+    makeEmptyMatch(idx + 1, Math.floor(idx / cc) + 1, cs + (idx % cc), [p[0], p[1]], [p[2], p[3]])
   );
 }
 
-/* Deterministic balanced doubles schedule generator for custom player counts (2..12 vs 2..12) */
 export function generateCustomMatches({
   playerCountA = 4,
   playerCountB = 4,
@@ -158,19 +152,14 @@ export function generateCustomMatches({
   const mpp = Math.max(1, Math.min(6, Number(matchesPerPlayer) || 3));
 
   const activeA = [];
-  for (let i = 1; i <= nA; i++) {
-    if (playersA[i - 1]?.active !== false) activeA.push(i);
-  }
+  for (let i = 1; i <= nA; i++) if (playersA[i - 1]?.active !== false) activeA.push(i);
   const activeB = [];
-  for (let i = 1; i <= nB; i++) {
-    if (playersB[i - 1]?.active !== false) activeB.push(i);
-  }
+  for (let i = 1; i <= nB; i++) if (playersB[i - 1]?.active !== false) activeB.push(i);
   if (activeA.length < 2) for (let i = 1; i <= nA; i++) if (!activeA.includes(i)) activeA.push(i);
   if (activeB.length < 2) for (let i = 1; i <= nB; i++) if (!activeB.includes(i)) activeB.push(i);
 
   const maxPerRound = Math.max(1, Math.min(cc, Math.floor(activeA.length / 2), Math.floor(activeB.length / 2)));
-  const maxActive = Math.max(activeA.length, activeB.length);
-  const targetMatches = Math.max(1, Math.min(MAX_MATCHES_PER_GROUP, Math.ceil((maxActive * mpp) / 2)));
+  const targetMatches = Math.max(1, Math.min(MAX_MATCHES_PER_GROUP, Math.ceil((Math.max(activeA.length, activeB.length) * mpp) / 2)));
 
   const countA = new Map(activeA.map((s) => [s, 0]));
   const countB = new Map(activeB.map((s) => [s, 0]));
@@ -183,20 +172,15 @@ export function generateCustomMatches({
   const pickPair = (pool, counts, partners, used) => {
     const avail = pool.filter((s) => !used.has(s));
     if (avail.length < 2) return null;
-    let best = null;
-    let bestScore = Infinity;
+    let best = null, bestScore = Infinity;
     for (let i = 0; i < avail.length; i++) {
       for (let j = i + 1; j < avail.length; j++) {
-        const x = avail[i];
-        const y = avail[j];
-        const cSum = (counts.get(x) || 0) + (counts.get(y) || 0);
-        const cMax = Math.max(counts.get(x) || 0, counts.get(y) || 0);
-        const pRep = partners.get(pk(x, y)) || 0;
-        const score = cMax * 100 + cSum * 10 + pRep * 40 + (x * 0.01 + y * 0.001);
-        if (score < bestScore) {
-          bestScore = score;
-          best = [x, y];
-        }
+        const x = avail[i], y = avail[j];
+        const score = Math.max(counts.get(x) || 0, counts.get(y) || 0) * 100
+          + ((counts.get(x) || 0) + (counts.get(y) || 0)) * 10
+          + (partners.get(pk(x, y)) || 0) * 40
+          + (x * 0.01 + y * 0.001);
+        if (score < bestScore) { bestScore = score; best = [x, y]; }
       }
     }
     return best;
@@ -205,25 +189,19 @@ export function generateCustomMatches({
   const pickMatchB = (pairA, usedB) => {
     const avail = activeB.filter((s) => !usedB.has(s));
     if (avail.length < 2) return null;
-    let best = null;
-    let bestScore = Infinity;
+    let best = null, bestScore = Infinity;
     for (let i = 0; i < avail.length; i++) {
       for (let j = i + 1; j < avail.length; j++) {
-        const x = avail[i];
-        const y = avail[j];
-        const cSum = (countB.get(x) || 0) + (countB.get(y) || 0);
-        const cMax = Math.max(countB.get(x) || 0, countB.get(y) || 0);
-        const pRep = partnerB.get(pk(x, y)) || 0;
+        const x = avail[i], y = avail[j];
         const oRep =
-          (opp.get(ok(pairA[0], x)) || 0) +
-          (opp.get(ok(pairA[0], y)) || 0) +
-          (opp.get(ok(pairA[1], x)) || 0) +
-          (opp.get(ok(pairA[1], y)) || 0);
-        const score = cMax * 100 + cSum * 10 + pRep * 40 + oRep * 12 + (x * 0.01 + y * 0.001);
-        if (score < bestScore) {
-          bestScore = score;
-          best = [x, y];
-        }
+          (opp.get(ok(pairA[0], x)) || 0) + (opp.get(ok(pairA[0], y)) || 0) +
+          (opp.get(ok(pairA[1], x)) || 0) + (opp.get(ok(pairA[1], y)) || 0);
+        const score = Math.max(countB.get(x) || 0, countB.get(y) || 0) * 100
+          + ((countB.get(x) || 0) + (countB.get(y) || 0)) * 10
+          + (partnerB.get(pk(x, y)) || 0) * 40
+          + oRep * 12
+          + (x * 0.01 + y * 0.001);
+        if (score < bestScore) { bestScore = score; best = [x, y]; }
       }
     }
     return best;
@@ -232,9 +210,8 @@ export function generateCustomMatches({
   const matches = [];
   let round = 1;
   while (matches.length < targetMatches && round <= MAX_MATCHES_PER_GROUP) {
-    const usedA = new Set();
-    const usedB = new Set();
-    let placedInRound = 0;
+    const usedA = new Set(), usedB = new Set();
+    let placed = 0;
     for (let c = 0; c < maxPerRound && matches.length < targetMatches; c++) {
       const pA = pickPair(activeA, countA, partnerA, usedA);
       if (!pA) break;
@@ -250,9 +227,9 @@ export function generateCustomMatches({
       partnerB.set(pk(pB[0], pB[1]), (partnerB.get(pk(pB[0], pB[1])) || 0) + 1);
       for (const sa of pA) for (const sb of pB) opp.set(ok(sa, sb), (opp.get(ok(sa, sb)) || 0) + 1);
       matches.push(makeEmptyMatch(matches.length + 1, round, cs + c, pA, pB));
-      placedInRound++;
+      placed++;
     }
-    if (!placedInRound) break;
+    if (!placed) break;
     round++;
   }
   return matches;
@@ -261,6 +238,8 @@ export function generateCustomMatches({
 export function createGroup({
   id = "g1",
   name = "Gruppe A",
+  teamAId = "t1",
+  teamBId = "t2",
   preset = "liga4",
   courtCount = 2,
   courtStart = 1,
@@ -287,7 +266,9 @@ export function createGroup({
       : buildPresetMatches(safePreset, cc, cs);
   return {
     id: String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 16) || "g1",
-    name: String(name || "Gruppe A").trim().slice(0, 28) || "Gruppe A",
+    name: String(name || "Gruppe A").trim().slice(0, 36) || "Gruppe A",
+    teamAId: String(teamAId || "t1").slice(0, 16),
+    teamBId: String(teamBId || "t2").slice(0, 16),
     preset: safePreset,
     courtCount: cc,
     courtStart: cs,
@@ -302,29 +283,25 @@ export function createGroup({
 }
 
 export function createDefaultState() {
+  const t1 = sanitizeTeam({ id: "t1", name: "SG Dietzenbach" }, "t1", "SG Dietzenbach");
+  const t2 = sanitizeTeam({ id: "t2", name: "Gastteam" }, "t2", "Gastteam");
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     rev: 1,
     updatedAt: new Date().toISOString(),
-    allowSixPlayers: false,
     showDupr: true,
     meta: {
-      teamA: "SG Dietzenbach",
-      teamB: "Gastteam",
+      teamA: t1.name,
+      teamB: t2.name,
       date: getTomorrowIso(),
       time: "Einlass 13:00 · Start 14:00",
       location: "Halle Dietzenbach",
       klasse: "",
       staffel: ""
     },
-    rules: {
-      setsToWin: 2,
-      target: 11,
-      winBy: 2,
-      maxPoints: 15,
-      strict: true
-    },
-    groups: [createGroup({ id: "g1", name: "Gruppe A", preset: "liga4", courtCount: 2, courtStart: 1 })]
+    rules: { setsToWin: 2, target: 11, winBy: 2, maxPoints: 15, strict: true },
+    teams: [t1, t2],
+    groups: [createGroup({ id: "g1", name: "Gruppe A", teamAId: "t1", teamBId: "t2", preset: "liga4", courtCount: 2, courtStart: 1 })]
   };
 }
 
@@ -342,12 +319,37 @@ function hydrateState(parsed) {
   };
   if (rules.maxPoints < rules.target) rules.maxPoints = rules.target;
 
-  // Seamless upgrade from v2 flat state -> v3 groups[]
+  // Build teams[] (supports v2, v3, and v4!)
+  let teams = [];
+  if (Array.isArray(parsed.teams) && parsed.teams.length >= 2) {
+    teams = parsed.teams.slice(0, MAX_TEAMS).map((tm, idx) =>
+      sanitizeTeam(tm, `t${idx + 1}`, `Team ${idx + 1}`)
+    );
+  } else {
+    const firstG = Array.isArray(parsed.groups) && parsed.groups[0] ? parsed.groups[0] : parsed;
+    teams = [
+      sanitizeTeam({ id: "t1", name: meta.teamA || "SG Dietzenbach", players: firstG?.playersA }, "t1", "SG Dietzenbach"),
+      sanitizeTeam({ id: "t2", name: meta.teamB || "Gastteam", players: firstG?.playersB }, "t2", "Gastteam")
+    ];
+  }
+  const teamIds = new Set(teams.map((tm) => tm.id));
+  const fallbackA = teams[0].id;
+  const fallbackB = teams[1]?.id || teams[0].id;
+
+  // Keep meta.teamA / meta.teamB synced to teams[0]/teams[1] for clean display compatibility
+  meta.teamA = teams[0].name;
+  meta.teamB = teams[1]?.name || meta.teamB;
+
+  let groups = [];
   if (Array.isArray(parsed.groups) && parsed.groups.length > 0) {
-    const groups = parsed.groups.slice(0, MAX_GROUPS).map((g, idx) =>
-      createGroup({
+    groups = parsed.groups.slice(0, MAX_GROUPS).map((g, idx) => {
+      const aId = teamIds.has(g?.teamAId) ? g.teamAId : fallbackA;
+      const bId = teamIds.has(g?.teamBId) ? g.teamBId : fallbackB;
+      return createGroup({
         id: g?.id || `g${idx + 1}`,
         name: g?.name || `Gruppe ${String.fromCharCode(65 + idx)}`,
+        teamAId: aId,
+        teamBId: bId,
         preset: g?.preset,
         courtCount: g?.courtCount,
         courtStart: g?.courtStart ?? (idx * 2 + 1),
@@ -358,48 +360,24 @@ function hydrateState(parsed) {
         playersB: g?.playersB,
         matches: g?.matches,
         notes: g?.notes
-      })
-    );
-    return {
-      schemaVersion: 3,
-      rev: Number(parsed.rev) || 1,
-      updatedAt: parsed.updatedAt || base.updatedAt,
-      allowSixPlayers: Boolean(parsed.allowSixPlayers),
-      showDupr: parsed.showDupr !== false,
-      meta,
-      rules,
-      groups
-    };
-  }
-
-  // Legacy v2 migration (zero data loss)
-  const legacyPreset = parsed.preset === "freundschaft6" ? "freundschaft6" : "liga4";
-  const legacyBase = PRESET_PAIRINGS[legacyPreset];
-  const legacyMatches = Array.isArray(parsed.matches) && parsed.matches.length === 6
-    ? parsed.matches.map((m, i) => {
-        const p = legacyBase[i];
-        return sanitizeMatch({
-          ...m,
-          round: Math.floor(i / 2) + 1,
-          court: 1 + (i % 2),
-          a: [p[0], p[1]],
-          b: [p[2], p[3]]
-        }, i + 1);
-      })
-    : buildPresetMatches(legacyPreset, 2, 1);
-
-  return {
-    schemaVersion: 3,
-    rev: Number(parsed.rev) || 1,
-    updatedAt: parsed.updatedAt || base.updatedAt,
-    allowSixPlayers: Boolean(parsed.allowSixPlayers),
-    showDupr: parsed.showDupr !== false,
-    meta,
-    rules,
-    groups: [
+      });
+    });
+  } else {
+    // Seamless upgrade from v2 flat state
+    const legacyPreset = parsed.preset === "freundschaft6" ? "freundschaft6" : "liga4";
+    const legacyBase = PRESET_PAIRINGS[legacyPreset];
+    const legacyMatches = Array.isArray(parsed.matches) && parsed.matches.length === 6
+      ? parsed.matches.map((m, i) => {
+          const p = legacyBase[i];
+          return sanitizeMatch({ ...m, round: Math.floor(i / 2) + 1, court: 1 + (i % 2), a: [p[0], p[1]], b: [p[2], p[3]] }, i + 1);
+        })
+      : buildPresetMatches(legacyPreset, 2, 1);
+    groups = [
       createGroup({
         id: "g1",
         name: "Gruppe A",
+        teamAId: fallbackA,
+        teamBId: fallbackB,
         preset: legacyPreset,
         courtCount: 2,
         courtStart: 1,
@@ -410,7 +388,18 @@ function hydrateState(parsed) {
         matches: legacyMatches,
         notes: parsed.notes || ""
       })
-    ]
+    ];
+  }
+
+  return {
+    schemaVersion: 4,
+    rev: Number(parsed.rev) || 1,
+    updatedAt: parsed.updatedAt || base.updatedAt,
+    showDupr: parsed.showDupr !== false,
+    meta,
+    rules,
+    teams,
+    groups
   };
 }
 
@@ -426,16 +415,10 @@ async function readStateWithEtag() {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     const { get } = await import("@vercel/blob");
     const res = await get(BLOB_PATHNAME, { access: "private", useCache: false });
-    if (!res || res.statusCode !== 200 || !res.stream) {
-      return { state: createDefaultState(), etag: null };
-    }
+    if (!res || res.statusCode !== 200 || !res.stream) return { state: createDefaultState(), etag: null };
     const text = await new Response(res.stream).text();
     let parsed = null;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      parsed = null;
-    }
+    try { parsed = JSON.parse(text); } catch { parsed = null; }
     return { state: hydrateState(parsed), etag: normEtag(res.blob?.etag) || null };
   }
 
@@ -446,8 +429,7 @@ async function readStateWithEtag() {
     return { state: initial, etag: null };
   }
   try {
-    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
-    return { state: hydrateState(parsed), etag: null };
+    return { state: hydrateState(JSON.parse(fs.readFileSync(file, "utf8"))), etag: null };
   } catch {
     return { state: createDefaultState(), etag: null };
   }
@@ -459,24 +441,14 @@ export async function readState() {
 }
 
 export async function writeState(next, ifMatchEtag = null) {
-  const payload = {
-    ...next,
-    updatedAt: new Date().toISOString()
-  };
-
+  const payload = { ...next, updatedAt: new Date().toISOString() };
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     const { put } = await import("@vercel/blob");
-    const opts = {
-      access: "private",
-      allowOverwrite: true,
-      addRandomSuffix: false,
-      contentType: "application/json"
-    };
+    const opts = { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" };
     if (ifMatchEtag) opts.ifMatch = `"${ifMatchEtag}"`;
     await put(BLOB_PATHNAME, JSON.stringify(payload), opts);
     return payload;
   }
-
   const file = getStorePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
@@ -485,15 +457,11 @@ export async function writeState(next, ifMatchEtag = null) {
   return payload;
 }
 
-/* Atomic read-modify-write with optimistic ETag retry so concurrent courts never overwrite each other */
 export async function updateState(mutator, maxRetries = 4) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const { state: current, etag } = await readStateWithEtag();
     const next = mutator(current);
-    const payload = {
-      ...next,
-      rev: (Number(current.rev) || 0) + 1
-    };
+    const payload = { ...next, rev: (Number(current.rev) || 0) + 1 };
     try {
       return await writeState(payload, etag);
     } catch (err) {

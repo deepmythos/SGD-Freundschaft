@@ -4,7 +4,8 @@
   const STORAGE_KEY = "sgd-freundschaft-ui-prefs-v1";
   const POLL_MS = 6000;
   const MAX_PLAYERS = 12;
-  const MAX_GROUPS = 4;
+  const MAX_GROUPS = 12;
+  const MAX_TEAMS = 8;
   const MAX_MATCHES_PER_GROUP = 24;
 
   const PRESET_PAIRINGS = {
@@ -50,8 +51,18 @@
       filterAll: "Alle",
       groupAll: "Gesamt",
       groupsTitle: "Gruppen & Courts",
-      addGroupBtn: "+ Gruppe",
-      removeGroupBtn: "Gruppe löschen",
+      teamsAndGroupsTitle: "Teams & Gruppen",
+      addTeamBtn: "+ Team",
+      addGroupBtn: "+ Begegnung",
+      removeGroupBtn: "Begegnung löschen",
+      rrLabel: "Mehrere Gastteams:",
+      generateRrBtn: "Alle gegen Alle erzeugen",
+      confirmRoundRobin: "Alle Begegnungen (Alle gegen Alle) neu erzeugen?",
+      confirmRemoveTeam: "Team löschen? Begegnungen mit diesem Team werden entfernt.",
+      clubStandingsTitle: "Vereinstabelle",
+      standingsRuleHint: "Sieg 2 Pkt. · Remis 1 Pkt. · Spiele, Sätze, Bälle",
+      colTiePlayed: "Beg.",
+      colPts: "Pkt.",
       confirmRemoveGroup: "Diese Gruppe wirklich löschen?",
       splitDuprLabel: "Nach DUPR aufteilen:",
       splitTopBtn: "Leistung (Top/Bottom)",
@@ -177,8 +188,18 @@
       filterAll: "Tất cả",
       groupAll: "Tổng hợp",
       groupsTitle: "Bảng đấu & Sân",
-      addGroupBtn: "+ Thêm bảng",
-      removeGroupBtn: "Xóa bảng",
+      teamsAndGroupsTitle: "Đội bóng & Bảng đấu",
+      addTeamBtn: "+ Thêm đội",
+      addGroupBtn: "+ Cặp đấu",
+      removeGroupBtn: "Xóa cặp đấu",
+      rrLabel: "Nhiều đội Gast:",
+      generateRrBtn: "Tạo lịch vòng tròn (Alle gegen Alle)",
+      confirmRoundRobin: "Tạo lại toàn bộ các cặp đấu vòng tròn?",
+      confirmRemoveTeam: "Xóa đội này? Các cặp đấu có đội này sẽ bị gỡ bỏ.",
+      clubStandingsTitle: "Bảng xếp hạng đội",
+      standingsRuleHint: "Thắng 2đ · Hòa 1đ · Trận, Set, Điểm",
+      colTiePlayed: "Lượt",
+      colPts: "Điểm",
       confirmRemoveGroup: "Chắc chắn xóa bảng đấu này?",
       splitDuprLabel: "Chia theo DUPR:",
       splitTopBtn: "Theo trình độ (Top/Bottom)",
@@ -418,6 +439,8 @@
     return {
       id: "g1",
       name: "Gruppe A",
+      teamAId: "t1",
+      teamBId: "t2",
       preset: "liga4",
       courtCount: 2,
       courtStart: 1,
@@ -433,9 +456,8 @@
 
   function createDefaultState() {
     return {
-      schemaVersion: 3,
+      schemaVersion: 4,
       rev: 0,
-      allowSixPlayers: false,
       showDupr: true,
       meta: {
         teamA: "SG Dietzenbach",
@@ -447,6 +469,10 @@
         staffel: ""
       },
       rules: { setsToWin: 2, target: 11, winBy: 2, maxPoints: 15, strict: true },
+      teams: [
+        { id: "t1", name: "SG Dietzenbach", players: makeDefaultPlayers() },
+        { id: "t2", name: "Gastteam", players: makeDefaultPlayers() }
+      ],
       groups: [createDefaultGroup()]
     };
   }
@@ -509,6 +535,60 @@
     return n.toFixed(2);
   }
 
+  /* Team & Group Helpers */
+  function getTeams() {
+    if (Array.isArray(state.teams) && state.teams.length >= 2) return state.teams;
+    return [
+      { id: "t1", name: state.meta.teamA || "SG Dietzenbach", players: makeDefaultPlayers() },
+      { id: "t2", name: state.meta.teamB || "Gastteam", players: makeDefaultPlayers() }
+    ];
+  }
+
+  function getTeamById(id) {
+    const teams = getTeams();
+    return teams.find((tm) => tm.id === id) || teams[0];
+  }
+
+  function getGroupTeamName(g, side) {
+    const tm = getTeamById(side === "a" ? g.teamAId : g.teamBId);
+    return tm?.name || (side === "a" ? "Mannschaft A" : "Mannschaft B");
+  }
+
+  function computeClubStandings() {
+    const teams = getTeams();
+    const map = new Map(teams.map((tm) => [tm.id, {
+      id: tm.id, name: tm.name, ties: 0, won: 0, draw: 0, lost: 0, pts: 0,
+      mWon: 0, mLost: 0, sWon: 0, sLost: 0, bFor: 0, bAgainst: 0
+    }]));
+    for (const g of getGroups()) {
+      const a = map.get(g.teamAId);
+      const b = map.get(g.teamBId);
+      if (!a || !b || a.id === b.id) continue;
+      const sum = computeSummaryForGroups([g]);
+      a.mWon += sum.matchesA; a.mLost += sum.matchesB;
+      b.mWon += sum.matchesB; b.mLost += sum.matchesA;
+      a.sWon += sum.setsA; a.sLost += sum.setsB;
+      b.sWon += sum.setsB; b.sLost += sum.setsA;
+      a.bFor += sum.ballsA; a.bAgainst += sum.ballsB;
+      b.bFor += sum.ballsB; b.bAgainst += sum.ballsA;
+      if (sum.allDone || sum.completed === sum.total) {
+        if (sum.total > 0) {
+          a.ties++; b.ties++;
+          if (sum.matchesA > sum.matchesB) { a.won++; a.pts += 2; b.lost++; }
+          else if (sum.matchesB > sum.matchesA) { b.won++; b.pts += 2; a.lost++; }
+          else { a.draw++; b.draw++; a.pts += 1; b.pts += 1; }
+        }
+      }
+    }
+    return [...map.values()].sort((x, y) =>
+      (y.pts - x.pts) ||
+      ((y.mWon - y.mLost) - (x.mWon - x.mLost)) ||
+      ((y.sWon - y.sLost) - (x.sWon - x.sLost)) ||
+      ((y.bFor - y.bAgainst) - (x.bFor - x.bAgainst)) ||
+      x.name.localeCompare(y.name, "de")
+    );
+  }
+
   /* Group Helpers */
   function getGroups() {
     return Array.isArray(state.groups) && state.groups.length ? state.groups : [createDefaultGroup()];
@@ -535,8 +615,13 @@
   }
 
   function getGroupShortTag(g) {
-    const m = g.name.match(/([A-Z0-9])$/i);
-    return m ? m[1].toUpperCase() : g.name.slice(0, 2).toUpperCase();
+    const raw = String(g.name || "").trim();
+    if (/\bvs\b/i.test(raw)) {
+      const idx = getGroups().findIndex((x) => x.id === g.id);
+      return idx >= 0 ? `B${idx + 1}` : "B";
+    }
+    const m = raw.match(/(?:^|\s)([A-Z0-9])$/i);
+    return m ? m[1].toUpperCase() : raw.slice(0, 2).toUpperCase();
   }
 
   function getPlayerCount(g, side) {
@@ -688,22 +773,39 @@
   function computePlayerStatsForGroups(groups) {
     const map = new Map();
     const multiGroup = getGroups().length >= 2;
+    const multiTeam = getTeams().length >= 3;
     for (const g of groups) {
       const gtag = getGroupShortTag(g);
       const ensure = (side, slot) => {
-        const key = `${g.id}-${side}-${slot}`;
+        const tmId = side === "a" ? g.teamAId : g.teamBId;
+        const tmName = getGroupTeamName(g, side);
+        const p = getPlayer(g, side, slot);
+        const pName = p.name?.trim() || `${t("playerFallback")} ${slot}`;
+        // In multi-team Gesamt mode, aggregate same named player across all ties of their club!
+        const key = multiTeam && activeGroupId === "all" && p.name?.trim()
+          ? `club-${tmId}-${p.name.trim().toLowerCase()}`
+          : `${g.id}-${side}-${slot}`;
+        const teamIdx = multiTeam && activeGroupId === "all"
+          ? Math.max(0, getTeams().findIndex((tm) => tm.id === tmId))
+          : -1;
+        const badgeCode = teamIdx >= 0
+          ? `${String.fromCharCode(65 + teamIdx)}${slot}`
+          : `${side === "a" ? "A" : "B"}${slot}`;
+        const badgeTone = teamIdx >= 0
+          ? (teamIdx === 0 ? "a" : teamIdx === 1 ? "b" : "c")
+          : side;
         if (!map.has(key)) {
-          const p = getPlayer(g, side, slot);
           map.set(key, {
             key,
             groupId: g.id,
             groupTag: gtag,
-            multiGroup,
+            multiGroup: multiGroup && !multiTeam,
             side,
+            badgeTone,
             slot,
-            code: `${side === "a" ? "A" : "B"}${slot}`,
-            name: getPlayerName(g, side, slot),
-            team: side === "a" ? state.meta.teamA : state.meta.teamB,
+            code: badgeCode,
+            name: pName,
+            team: tmName,
             dupr: normalizeDuprValue(p.dupr),
             played: 0, won: 0, setsWon: 0, setsLost: 0, ballsFor: 0, ballsAgainst: 0
           });
@@ -869,8 +971,17 @@
   function renderScoreboard() {
     const groups = getVisibleGroups();
     const sum = computeSummaryForGroups(groups);
-    $("heroNameA").textContent = state.meta.teamA || "Mannschaft A";
-    $("heroNameB").textContent = state.meta.teamB || "Mannschaft B";
+    const teams = getTeams();
+    const showStandings = teams.length >= 3 && activeGroupId === "all";
+    const singleG = groups[0];
+    const nameA = showStandings ? teams[0].name : getGroupTeamName(singleG, "a");
+    const nameB = showStandings ? teams[1].name : getGroupTeamName(singleG, "b");
+
+    if ($("scoreboardPanel")) $("scoreboardPanel").hidden = showStandings;
+    if ($("standingsHero")) $("standingsHero").hidden = !showStandings;
+
+    $("heroNameA").textContent = nameA;
+    $("heroNameB").textContent = nameB;
     const showDupr = state.showDupr !== false;
     document.body.classList.toggle("hide-dupr", !showDupr);
     const da = getAvgDuprAcross(groups, "a");
@@ -900,17 +1011,48 @@
     }
 
     const stateTag = $("heroStateTag");
+    const stText = sum.allDone ? t("stateDone") : (sum.live > 0 || sum.completed > 0) ? (sum.live > 0 ? `${t("stateLive")} (${sum.live})` : t("stateLive")) : t("stateOpen");
     stateTag.classList.remove("is-live", "is-done");
-    if (sum.allDone) { stateTag.textContent = t("stateDone"); stateTag.classList.add("is-done"); }
-    else if (sum.live > 0 || sum.completed > 0) { stateTag.textContent = sum.live > 0 ? `${t("stateLive")} (${sum.live})` : t("stateLive"); stateTag.classList.add("is-live"); }
-    else stateTag.textContent = t("stateOpen");
+    if (sum.allDone) stateTag.classList.add("is-done");
+    else if (sum.live > 0 || sum.completed > 0) stateTag.classList.add("is-live");
+    stateTag.textContent = stText;
+
+    if (showStandings && $("clubStandingsTable")) {
+      const sTag = $("standingsStateTag");
+      sTag.className = stateTag.className;
+      sTag.textContent = stText;
+      $("standingsFormatTag").textContent = `${teams.length} Teams · ${getGroups().length} ${prefs.lang === "vi" ? "lượt" : "Beg."}`;
+      const rows = computeClubStandings();
+      $("clubStandingsTable").innerHTML = `
+        <thead>
+          <tr>
+            <th class="st-col-team">Team</th>
+            <th>${t("colTiePlayed")}</th>
+            <th>${t("colGames")}</th>
+            <th>${t("colSets")}</th>
+            <th>${t("colPts")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td class="st-col-team"><span class="st-rank">${i + 1}</span>${escapeHtml(r.name)}</td>
+              <td>${r.ties}</td>
+              <td>${r.mWon}:${r.mLost}</td>
+              <td>${r.sWon}:${r.sLost}</td>
+              <td class="st-pts">${r.pts}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
 
     const winEl = $("statWinner");
     winEl.classList.remove("is-team-a", "is-team-b");
     if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) winEl.textContent = t("noDataYet");
     else if (!sum.leader) winEl.textContent = t("tieLabel");
     else {
-      const name = sum.leader === "a" ? state.meta.teamA : state.meta.teamB;
+      const name = sum.leader === "a" ? nameA : nameB;
       winEl.textContent = sum.allDone ? `${t("winnerPrefix")}: ${name}` : `${name} ${t("leadsSuffix")}`;
       winEl.classList.add(sum.leader === "a" ? "is-team-a" : "is-team-b");
     }
@@ -1059,11 +1201,26 @@
 
   function renderLineupView() {
     const isAdmin = authRole === "admin";
-    const allowSix = Boolean(state.allowSixPlayers);
     const showDupr = state.showDupr !== false;
+    const teams = getTeams();
+    const multiTeam = teams.length >= 3;
     const groups = getGroups();
     const g = getAdminGroup();
     const multiGroup = groups.length >= 2;
+
+    // Teams / Clubs editor list (Admin)
+    const teamsListEl = $("teamsEditorList");
+    if (teamsListEl) {
+      teamsListEl.innerHTML = teams.map((tm, idx) => `
+        <div class="team-edit-item">
+          <span class="team-edit-badge tabular">T${idx + 1}</span>
+          <input type="text" ${isAdmin ? "" : "disabled"} maxlength="40" value="${escapeHtml(tm.name)}" data-team-name-id="${escapeHtml(tm.id)}" aria-label="Team ${idx + 1} Name" />
+          ${isAdmin && teams.length >= 3 ? `<button type="button" class="team-del-btn" data-remove-team-id="${escapeHtml(tm.id)}" aria-label="Team löschen" title="Team löschen">×</button>` : ""}
+        </div>
+      `).join("");
+    }
+    if ($("addTeamBtn")) $("addTeamBtn").disabled = !isAdmin || teams.length >= MAX_TEAMS;
+    if ($("adminRoundRobinBar")) $("adminRoundRobinBar").hidden = !multiTeam;
 
     // Admin group tabs & DUPR split bar
     const adminTabsEl = $("adminGroupTabs");
@@ -1076,29 +1233,38 @@
       }).join("");
     }
     if ($("adminGroupTools")) $("adminGroupTools").hidden = !multiGroup;
+    if ($("splitTopBtn")) $("splitTopBtn").hidden = multiTeam;
+    if ($("splitSnakeBtn")) $("splitSnakeBtn").hidden = multiTeam;
     if ($("addGroupBtn")) $("addGroupBtn").disabled = !isAdmin || groups.length >= MAX_GROUPS;
 
-    // Global toggles & meta
-    $("inputAllowSixPlayers").checked = allowSix;
-    $("inputAllowSixPlayers").disabled = !isAdmin;
+    // Global toggle & meta
     $("inputShowDupr").checked = showDupr;
     $("inputShowDupr").disabled = !isAdmin;
 
     const setField = (id, val) => { const el = $(id); if (el) { el.value = val; el.disabled = !isAdmin; } };
-    setField("inputTeamA", state.meta.teamA);
-    setField("inputTeamB", state.meta.teamB);
     setField("inputDate", state.meta.date);
     setField("inputTime", state.meta.time);
     setField("inputLocation", state.meta.location);
 
-    // Active group format settings
+    // Active group format settings (6 Spieler ALWAYS visible in Admin!)
     $("groupFormatHeading").textContent = multiGroup ? `${t("presetTitle")} · ${g.name}` : t("presetTitle");
     $("groupFormatBadge").textContent = g.preset === "liga4" ? "4 Spieler" : g.preset === "freundschaft6" ? "6 Spieler" : `${g.playerCountA} vs ${g.playerCountB}`;
-    if ($("presetSixBtn")) $("presetSixBtn").hidden = !allowSix;
     document.querySelectorAll("#presetPills [data-preset]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.preset === g.preset);
       btn.disabled = !isAdmin;
     });
+
+    // Per-tie Team A / Team B selectors when >=3 teams
+    const teamOpts = (selId) => teams.map((tm) => `<option value="${escapeHtml(tm.id)}" ${tm.id === selId ? "selected" : ""}>${escapeHtml(tm.name)}</option>`).join("");
+    if ($("fieldGroupTeamA")) $("fieldGroupTeamA").hidden = !multiTeam;
+    if ($("fieldGroupTeamB")) $("fieldGroupTeamB").hidden = !multiTeam;
+    if (multiTeam) {
+      $("inputGroupTeamA").innerHTML = teamOpts(g.teamAId);
+      $("inputGroupTeamB").innerHTML = teamOpts(g.teamBId);
+      $("inputGroupTeamA").disabled = !isAdmin;
+      $("inputGroupTeamB").disabled = !isAdmin;
+    }
+
     if ($("fieldGroupName")) $("fieldGroupName").hidden = !multiGroup;
     setField("inputGroupName", g.name);
     setField("inputCourtCount", String(g.courtCount));
@@ -1113,9 +1279,11 @@
     setField("inputMatchesPerPlayer", String(g.matchesPerPlayer || 3));
     if ($("customGenHint")) $("customGenHint").textContent = `${g.matches.length} ${t("statMatches")}`;
 
-    // Roster titles
-    $("rosterTitleA").textContent = state.meta.teamA || t("teamALabel");
-    $("rosterTitleB").textContent = state.meta.teamB || t("teamBLabel");
+    // Roster titles use THAT tie's real team names!
+    const gTeamA = getGroupTeamName(g, "a");
+    const gTeamB = getGroupTeamName(g, "b");
+    $("rosterTitleA").textContent = gTeamA;
+    $("rosterTitleB").textContent = gTeamB;
     const da = getTeamAvgDupr(g, "a");
     const db = getTeamAvgDupr(g, "b");
     $("rosterDuprA").textContent = da !== null ? `Ø DUPR ${da.toFixed(2)}` : "";
@@ -1123,7 +1291,7 @@
 
     // READ-ONLY ROSTER (Viewer & Scorer)
     const buildReadonlyRosterCard = (side) => {
-      const teamName = side === "a" ? state.meta.teamA : state.meta.teamB;
+      const teamName = side === "a" ? gTeamA : gTeamB;
       const avg = getTeamAvgDupr(g, side);
       const prefix = side === "a" ? "A" : "B";
       const count = getPlayerCount(g, side);
@@ -1247,9 +1415,9 @@
         <tr>
           <th class="num">${t("roundLabel")}</th>
           <th class="num">${t("colCourt")}</th>
-          <th>${escapeHtml(state.meta.teamA)}</th>
+          <th>${escapeHtml(gTeamA)}</th>
           <th class="num">vs</th>
-          <th>${escapeHtml(state.meta.teamB)}</th>
+          <th>${escapeHtml(gTeamB)}</th>
         </tr>
       </thead>
       <tbody>
@@ -1303,53 +1471,68 @@
     const showDupr = state.showDupr !== false;
     const canEditProtocol = authRole === "scorer" || authRole === "admin";
 
+    const multiTeam = getTeams().length >= 3;
+    const isGesamtMultiTeam = multiTeam && activeGroupId === "all";
+    const singleG = groups[0];
+    const pTeamA = isGesamtMultiTeam ? t("teamALabel") : getGroupTeamName(singleG, "a");
+    const pTeamB = isGesamtMultiTeam ? t("teamBLabel") : getGroupTeamName(singleG, "b");
+
     const badge = $("protocolWinnerBadge");
     badge.classList.remove("is-a", "is-b");
-    if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) badge.textContent = t("noDataYet");
+    if (isGesamtMultiTeam) {
+      const top = computeClubStandings()[0];
+      badge.textContent = top && top.ties > 0 ? `#1 ${top.name} (${top.pts} ${t("colPts")})` : t("noDataYet");
+      if (top && top.ties > 0) badge.classList.add("is-a");
+    } else if (sum.completed === 0 && sum.setsA === 0 && sum.setsB === 0) badge.textContent = t("noDataYet");
     else if (!sum.leader) badge.textContent = t("tieLabel");
     else {
-      const winnerName = sum.leader === "a" ? state.meta.teamA : state.meta.teamB;
+      const winnerName = sum.leader === "a" ? pTeamA : pTeamB;
       badge.textContent = `${t("winnerPrefix")}: ${winnerName} (${sum.matchesA}:${sum.matchesB})`;
       badge.classList.add(sum.leader === "a" ? "is-a" : "is-b");
     }
 
-    const allRows = [];
-    for (const g of groups) for (const m of g.matches) allRows.push({ g, m });
+    const colSpanAll = 6 + (maxSets > 1 ? 3 : 1);
+    const protocolBodyHtml = groups.map((g) => {
+      const gSum = isGesamtMultiTeam ? computeSummaryForGroups([g]) : null;
+      const tieSep = isGesamtMultiTeam
+        ? `<tr class="pt-tie-sep"><td colspan="${colSpanAll}"><div class="pt-tie-sep-inner"><span>${escapeHtml(getGroupTeamName(g, "a"))} vs ${escapeHtml(getGroupTeamName(g, "b"))}</span><span class="tabular">${gSum.matchesA} : ${gSum.matchesB} · ${gSum.completed}/${gSum.total}</span></div></td></tr>`
+        : "";
+      const rowsHtml = g.matches.map((m) => {
+        const st = computeMatchStats(m);
+        const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
+        const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
+        const fmtSet = (i) => { const s = m.sets[i]; return !s || s.a === null || s.b === null ? "–" : `${s.a}:${s.b}`; };
+        const gChip = multiGroup && !isGesamtMultiTeam ? `<span class="group-chip">${escapeHtml(getGroupShortTag(g))}</span>` : "";
+        return `
+          <tr class="${st.playedSets ? "has-score" : "is-empty"}">
+            <td class="num pt-id">${gChip}#${m.id}</td>
+            <td class="num pt-rc">R${m.round}·C${m.court}</td>
+            <td class="col-pair pt-pair pt-pair-a ${st.winner === "a" ? "cell-team-a" : ""}" data-side="A">${escapeHtml(getPairDisplay(g, "a", m.a, m))}</td>
+            <td class="col-pair pt-pair pt-pair-b ${st.winner === "b" ? "cell-team-b" : ""}" data-side="B">${escapeHtml(getPairDisplay(g, "b", m.b, m))}</td>
+            <td class="num pt-set ${fmtSet(0) === "–" ? "is-empty" : ""}" data-label="S1">${fmtSet(0)}</td>
+            ${maxSets > 1 ? `<td class="num pt-set ${fmtSet(1) === "–" ? "is-empty" : ""}" data-label="S2">${fmtSet(1)}</td><td class="num pt-set ${fmtSet(2) === "–" ? "is-empty" : ""}" data-label="S3">${fmtSet(2)}</td>` : ""}
+            <td class="num pt-sets ${!st.playedSets ? "is-empty" : ""}" data-label="${t("colSets")}">${st.playedSets ? `${st.setsA}:${st.setsB}` : "–"}</td>
+            <td class="num pt-games ${m.status !== "final" ? "is-empty" : ""}" data-label="${t("colGames")}">${m.status === "final" ? `${gameA}:${gameB}` : "–"}</td>
+          </tr>
+        `;
+      }).join("");
+      return tieSep + rowsHtml;
+    }).join("");
 
     $("protocolTable").innerHTML = `
       <thead>
         <tr>
           <th class="num">${t("colNo")}</th>
           <th class="num">${t("colCourt")}</th>
-          <th class="col-pair">${escapeHtml(state.meta.teamA)}</th>
-          <th class="col-pair">${escapeHtml(state.meta.teamB)}</th>
+          <th class="col-pair">${escapeHtml(pTeamA)}</th>
+          <th class="col-pair">${escapeHtml(pTeamB)}</th>
           <th class="num">${t("setLabel")} 1</th>
           ${maxSets > 1 ? `<th class="num">${t("setLabel")} 2</th><th class="num">${t("setLabel")} 3</th>` : ""}
           <th class="num">${t("colSets")}</th>
           <th class="num">${t("colGames")}</th>
         </tr>
       </thead>
-      <tbody>
-        ${allRows.map(({ g, m }) => {
-          const st = computeMatchStats(m);
-          const gameA = m.status === "final" && st.winner === "a" ? 1 : 0;
-          const gameB = m.status === "final" && st.winner === "b" ? 1 : 0;
-          const fmtSet = (i) => { const s = m.sets[i]; return !s || s.a === null || s.b === null ? "–" : `${s.a}:${s.b}`; };
-          const gChip = multiGroup ? `<span class="group-chip">${escapeHtml(getGroupShortTag(g))}</span>` : "";
-          return `
-            <tr class="${st.playedSets ? "has-score" : "is-empty"}">
-              <td class="num pt-id">${gChip}#${m.id}</td>
-              <td class="num pt-rc">R${m.round}·C${m.court}</td>
-              <td class="col-pair pt-pair pt-pair-a ${st.winner === "a" ? "cell-team-a" : ""}" data-side="A">${escapeHtml(getPairDisplay(g, "a", m.a, m))}</td>
-              <td class="col-pair pt-pair pt-pair-b ${st.winner === "b" ? "cell-team-b" : ""}" data-side="B">${escapeHtml(getPairDisplay(g, "b", m.b, m))}</td>
-              <td class="num pt-set ${fmtSet(0) === "–" ? "is-empty" : ""}" data-label="S1">${fmtSet(0)}</td>
-              ${maxSets > 1 ? `<td class="num pt-set ${fmtSet(1) === "–" ? "is-empty" : ""}" data-label="S2">${fmtSet(1)}</td><td class="num pt-set ${fmtSet(2) === "–" ? "is-empty" : ""}" data-label="S3">${fmtSet(2)}</td>` : ""}
-              <td class="num pt-sets ${!st.playedSets ? "is-empty" : ""}" data-label="${t("colSets")}">${st.playedSets ? `${st.setsA}:${st.setsB}` : "–"}</td>
-              <td class="num pt-games ${m.status !== "final" ? "is-empty" : ""}" data-label="${t("colGames")}">${m.status === "final" ? `${gameA}:${gameB}` : "–"}</td>
-            </tr>
-          `;
-        }).join("")}
-      </tbody>
+      <tbody>${protocolBodyHtml}</tbody>
       <tfoot>
         <tr>
           <td colspan="4" class="pt-sum-label">${t("colSum")}</td>
@@ -1415,7 +1598,7 @@
             <tr>
               <td class="ps-col-player">
                 <div class="ps-player-cell">
-                  <span class="ps-code ${p.side === "a" ? "is-a" : "is-b"}">${p.code}</span>
+                  <span class="ps-code ${p.badgeTone === "a" ? "is-a" : p.badgeTone === "b" ? "is-b" : "is-c"}">${p.code}</span>
                   <div class="ps-player-info">
                     <span class="ps-name">${escapeHtml(p.name)}</span>
                     <span class="ps-meta tabular">${metaBits.join(" · ")}</span>
@@ -1441,16 +1624,18 @@
     if ($("notesPanel")) $("notesPanel").style.display = (canEditProtocol || noteText) ? "" : "none";
   }
 
-  /* Official SG Dietzenbach A4 Portrait Print Sheet (1 page per group, Page 1 of N) */
+  /* Official SG Dietzenbach A4 Portrait Print Sheet (1 page per tie with its exact Team A vs Team B!) */
   function renderPrintSheet() {
     const groups = getVisibleGroups();
     const totalPages = groups.length;
     const showDupr = state.showDupr !== false;
     const dateFmt = state.meta.date ? state.meta.date.split("-").reverse().join(".") : "";
-    const teamALabel = escapeHtml(state.meta.teamA || "Mannschaft A");
-    const teamBLabel = escapeHtml(state.meta.teamB || "Mannschaft B");
 
     $("printSheet").innerHTML = groups.map((g, gIdx) => {
+      const rawTeamA = getGroupTeamName(g, "a");
+      const rawTeamB = getGroupTeamName(g, "b");
+      const teamALabel = escapeHtml(rawTeamA);
+      const teamBLabel = escapeHtml(rawTeamB);
       const isFour = g.preset === "liga4";
       const isSix = g.preset === "freundschaft6";
       const sum = computeSummaryForGroups([g]);
@@ -1529,7 +1714,7 @@
       }).join("");
 
       const hasScores = sum.completed > 0 || sum.setsA > 0 || sum.setsB > 0;
-      const winnerText = sum.leader ? (sum.leader === "a" ? state.meta.teamA : state.meta.teamB) : (sum.completed > 0 ? t("tieLabel") : "");
+      const winnerText = sum.leader ? (sum.leader === "a" ? rawTeamA : rawTeamB) : (sum.completed > 0 ? t("tieLabel") : "");
 
       return `
         <div class="pr-page ${isCompact ? "pr-compact" : ""}">
@@ -1680,11 +1865,12 @@
     const res = await apiFetch("/api/admin/state", {
       method: "PUT",
       body: JSON.stringify({
-        allowSixPlayers: Boolean(state.allowSixPlayers),
         showDupr: state.showDupr !== false,
         meta: state.meta,
         rules: state.rules,
-        groups: state.groups
+        teams: state.teams,
+        groups: state.groups,
+        syncTeamRosterGroupId: getAdminGroup().id
       })
     });
     if (!res.ok) {
@@ -1803,8 +1989,8 @@
     $("scoreModalTitle").textContent = `${t("matchLabel")} ${match.id}`;
     $("sheetPlayersA").textContent = getPairDisplay(g, "a", match.a, match);
     $("sheetPlayersB").textContent = getPairDisplay(g, "b", match.b, match);
-    $("editorTeamALabel").textContent = state.meta.teamA || "Team A";
-    $("editorTeamBLabel").textContent = state.meta.teamB || "Team B";
+    $("editorTeamALabel").textContent = getGroupTeamName(g, "a");
+    $("editorTeamBLabel").textContent = getGroupTeamName(g, "b");
     $("scoreNoteInput").value = modalDraft.note;
 
     $("scoreInputA").max = String(state.rules.maxPoints);
@@ -1898,7 +2084,8 @@
     else {
       if (res.winner === "a") sideAEl.classList.add("is-winner-a");
       else if (res.winner === "b") sideBEl.classList.add("is-winner-b");
-      valEl.textContent = t("valSetOk", { team: res.winner === "a" ? state.meta.teamA : state.meta.teamB, set: `${t("setLabel")} ${modalActiveSet + 1}`, a: res.a, b: res.b });
+      const gModal = modalGroupId ? getGroupById(modalGroupId) : getGroups()[0];
+      valEl.textContent = t("valSetOk", { team: res.winner === "a" ? getGroupTeamName(gModal, "a") : getGroupTeamName(gModal, "b"), set: `${t("setLabel")} ${modalActiveSet + 1}`, a: res.a, b: res.b });
       valEl.classList.add("is-ok");
     }
   }
@@ -2076,22 +2263,62 @@
     $("authModal").addEventListener("click", (e) => { if (e.target === $("authModal")) closeAuthModal(); });
     $("authForm").addEventListener("submit", handleAuthSubmit);
 
-    // Admin global toggles
-    $("inputAllowSixPlayers").addEventListener("change", (e) => {
+    // Teams management (add/rename/remove clubs + Round-Robin generator)
+    $("teamsEditorList").addEventListener("input", (e) => {
       if (authRole !== "admin") return;
-      state.allowSixPlayers = e.target.checked;
-      if (!state.allowSixPlayers) {
-        for (const g of state.groups) {
-          if (g.preset === "freundschaft6") {
-            g.preset = "liga4";
-            g.playerCountA = 4; g.playerCountB = 4;
-            g.matches = buildPresetMatches("liga4", g.courtCount, g.courtStart);
-          }
-        }
-      }
+      const inp = e.target.closest("[data-team-name-id]");
+      if (!inp) return;
+      const tm = getTeams().find((x) => x.id === inp.dataset.teamNameId);
+      if (!tm) return;
+      tm.name = inp.value;
+      if (state.teams[0]) state.meta.teamA = state.teams[0].name;
+      if (state.teams[1]) state.meta.teamB = state.teams[1].name;
+      adminDirty = true;
+      const g = getAdminGroup();
+      $("rosterTitleA").textContent = getGroupTeamName(g, "a");
+      $("rosterTitleB").textContent = getGroupTeamName(g, "b");
+      renderScoreboard();
+      renderPrintSheet();
+    });
+    $("teamsEditorList").addEventListener("click", async (e) => {
+      if (authRole !== "admin") return;
+      const btn = e.target.closest("[data-remove-team-id]");
+      if (!btn || !window.confirm(t("confirmRemoveTeam"))) return;
+      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "removeTeam", teamId: btn.dataset.removeTeamId }) });
+      if (res.ok) { state = res.data.state; adminGroupId = state.groups[0].id; activeGroupId = "all"; adminDirty = false; renderAll(); }
+    });
+    $("addTeamBtn").addEventListener("click", async () => {
+      if (authRole !== "admin" || getTeams().length >= MAX_TEAMS) return;
+      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "addTeam" }) });
+      if (res.ok) { state = res.data.state; adminDirty = false; renderAll(); }
+    });
+    $("generateRoundRobinBtn").addEventListener("click", async () => {
+      if (authRole !== "admin" || getTeams().length < 2) return;
+      if (!window.confirm(t("confirmRoundRobin"))) return;
+      const g = getAdminGroup();
+      const res = await apiFetch("/api/admin/state", { method: "PUT", body: JSON.stringify({ action: "generateRoundRobin", preset: g.preset, courtCount: g.courtCount }) });
+      if (res.ok) { state = res.data.state; adminGroupId = state.groups[0].id; activeGroupId = "all"; adminDirty = false; renderAll(); }
+    });
+    $("inputGroupTeamA").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      const g = getAdminGroup();
+      g.teamAId = e.target.value;
+      const tm = getTeamById(g.teamAId);
+      if (tm?.players) g.playersA = tm.players.map((p) => ({ ...p }));
       adminDirty = true;
       renderAll();
     });
+    $("inputGroupTeamB").addEventListener("change", (e) => {
+      if (authRole !== "admin") return;
+      const g = getAdminGroup();
+      g.teamBId = e.target.value;
+      const tm = getTeamById(g.teamBId);
+      if (tm?.players) g.playersB = tm.players.map((p) => ({ ...p }));
+      adminDirty = true;
+      renderAll();
+    });
+
+    // Admin global toggle
     $("inputShowDupr").addEventListener("change", (e) => {
       if (authRole !== "admin") return;
       state.showDupr = e.target.checked;
@@ -2178,19 +2405,16 @@
         renderPrintSheet();
       });
     };
-    bindMeta("inputTeamA", "teamA");
-    bindMeta("inputTeamB", "teamB");
     bindMeta("inputDate", "date");
     bindMeta("inputTime", "time");
     bindMeta("inputLocation", "location");
 
     $("swapTeamsBtn").addEventListener("click", () => {
       if (authRole !== "admin") return;
-      const tmpT = state.meta.teamA; state.meta.teamA = state.meta.teamB; state.meta.teamB = tmpT;
-      for (const g of state.groups) {
-        const tmpP = g.playersA; g.playersA = g.playersB; g.playersB = tmpP;
-        const tmpC = g.playerCountA; g.playerCountA = g.playerCountB; g.playerCountB = tmpC;
-      }
+      const g = getAdminGroup();
+      const tmpId = g.teamAId; g.teamAId = g.teamBId; g.teamBId = tmpId;
+      const tmpP = g.playersA; g.playersA = g.playersB; g.playersB = tmpP;
+      const tmpC = g.playerCountA; g.playerCountA = g.playerCountB; g.playerCountB = tmpC;
       adminDirty = true;
       renderAll();
       showToast(t("toastSwappedTeams"));
